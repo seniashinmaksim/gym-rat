@@ -99,8 +99,10 @@ export function muscleTrendSummary(m: MuscleId, progression: ProgressionSeries[]
 }
 
 function referenceFor(m: MuscleId, data: AppData) {
-  const ref = MUSCLE_BY_ID[m].reference!;
-  const exp = data.settings.experience;
+  const earlier = data.settings.weeklySetLevels === 'earlier';
+  const ref = (earlier ? MUSCLE_BY_ID[m].referenceEarlier : MUSCLE_BY_ID[m].reference)!;
+  // Training experience moved the earlier numbers by ±2; no trial supports fewer sets for beginners, so it no longer does.
+  const exp = earlier ? data.settings.experience : 'intermediate';
   const adj = exp === 'novice' ? -2 : exp === 'advanced' ? 2 : 0;
   let r = { min: Math.max(0, ref.min + Math.min(adj, 0)), preferred: Math.max(2, ref.preferred + adj), max: ref.max + Math.max(adj, 0) };
   const pr = data.settings.priorities[m];
@@ -155,7 +157,10 @@ export function computeTargets(inp: TargetInputs): Record<MuscleId, MuscleTarget
     // (dose-response with diminishing returns: ~10+ sets is a useful reference; muscles that get much indirect work have
     // a lower direct reference). What the owner's own data shows is an OBSERVATION next to it, never a change of the number.
     const rationale = [
-      L(`Fixed weekly target: ${ref.preferred} effective sets (useful range ${ref.min}–${ref.max}), from the volume dose-response literature and ${name.toLowerCase()}-specific indirect work. It does not move with what you happened to do.`,
+      data.settings.weeklySetLevels !== 'earlier'
+        ? L(`Fixed weekly target: ${ref.preferred} effective sets. ${ref.min > 0 ? `About ${ref.min} is the least with a measurable average gain; ` : 'Direct work is optional; '}up to ${ref.max} still adds growth, more adds little. The target is a compromise between growth and time, not a study result.`,
+          `Постоянная недельная цель: ${num(ref.preferred)} эффективных подходов. ${ref.min > 0 ? `Около ${num(ref.min)} — наименьшее число с измеримым средним ростом; ` : 'Прямая работа по желанию; '}до ${num(ref.max)} рост ещё прибавляется, дальше — мало. Цель — компромисс между ростом и временем, а не результат исследования.`)
+        : L(`Fixed weekly target: ${ref.preferred} effective sets (useful range ${ref.min}–${ref.max}), from the volume dose-response literature and ${name.toLowerCase()}-specific indirect work. It does not move with what you happened to do.`,
         `Постоянная недельная цель: ${num(ref.preferred)} эффективных подходов (полезный диапазон ${num(ref.min)}–${num(ref.max)}) — по исследованиям зависимости результата от объёма и с учётом косвенной нагрузки на эту мышцу (${name.toLowerCase()}). Она не меняется от того, сколько вы сделали.`),
       MUSCLE_BY_ID[m].referenceNote,
     ];

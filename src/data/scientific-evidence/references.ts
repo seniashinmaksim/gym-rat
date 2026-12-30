@@ -6,6 +6,7 @@ import { AUDIT_REFERENCES } from './references-audit';
 import { ORDER_REFERENCES } from './references-order';
 import { PERCEPTION_REFERENCES } from './references-perception';
 import { TEMPO_REFERENCES } from './references-tempo';
+import { VOLUME_REFERENCES } from './references-volume';
 import { L, byLang } from '../../i18n/core';
 
 export type EvidenceDesign =
@@ -42,7 +43,7 @@ export interface Reference {
   limitations: string;
   confidence: Confidence;
   /** Date of the PubMed + Crossref check (2026-11-23 = Part 6 pass, 2026-11-24 = Part 7 pass). */
-  verifiedOn: '2026-11-21' | '2026-11-23' | '2026-11-24';
+  verifiedOn: '2026-11-21' | '2026-11-23' | '2026-11-24' | '2026-12-30';
 }
 
 /** Outcomes that are acute or mechanistic: may only support findings marked indirect. */
@@ -2277,6 +2278,6 @@ const CORE_REFERENCES: Reference[] = byLang(() => [
 ]);
 
 /** Core library + the tempo/execution review + the exercise-order pass (deduplicated by DOI). */
-export const REFERENCES: Reference[] = byLang(() => [...CORE_REFERENCES, ...TEMPO_REFERENCES, ...ORDER_REFERENCES, ...AUDIT_REFERENCES, ...PERCEPTION_REFERENCES]);
+export const REFERENCES: Reference[] = byLang(() => [...CORE_REFERENCES, ...TEMPO_REFERENCES, ...ORDER_REFERENCES, ...AUDIT_REFERENCES, ...PERCEPTION_REFERENCES, ...VOLUME_REFERENCES]);
 
 export const REFERENCE_BY_ID: Record<string, Reference> = byLang(() => Object.fromEntries(REFERENCES.map((r) => [r.id, r])));

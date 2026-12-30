@@ -1,3 +1,4 @@
+import { setLevel, setLevelNote, type SetLevel } from './setLevels';
 import { withoutAutoWarmups } from './perception';
 import type { AppData } from './appdata';
 import { daysLeftInWeek, localNowParts, weekOf, type WeekRange } from './dates';
@@ -26,6 +27,9 @@ export interface MuscleWeek {
   remainingToPreferred: number;
   pctOfPreferred: number;
   status: WeekStatus;
+  /** Where the week's sets stand (below minimum … too much), and one short sentence when that is worth a word. */
+  level: SetLevel;
+  levelNote: string | null;
   recovery: RecoveryEstimate;
   trend: ReturnType<typeof muscleTrendSummary>;
   moreVolumeJustified: 'yes' | 'no' | 'wait' | 'caution';
@@ -174,9 +178,15 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
     const trend = muscleTrendSummary(m, progression, registry);
     const sessionCap = Math.max(1, Math.min(perSessionSetCap, Math.max(3, Math.round(target.preferred * MAX_SESSION_SHARE))));
     const achievable = expectedRemainingSessions * sessionCap;
+    // Own warning signs (they matter only above the upper end): results falling on most of its exercises, poor recovery.
+    const signs: string[] = [];
+    if (trend.overall === 'declining') signs.push(L('your results are falling', 'результаты падают'));
+    if (target.evidence?.recoveryPoor) signs.push(L('recovery is poor', 'восстановление плохое'));
+    const level = setLevel({ effective: completed, performed: volume.fractional, target, warningSigns: signs.length > 0 });
+    const levelNote = setLevelNote(level, volume.fractional, signs);
     let status: WeekStatus;
     if (!data.workouts.length) status = 'no_data';
-    else if (completed > target.max) status = 'over';
+    else if (level === 'lot' || level === 'too_much') status = 'over';
     // "Done" as soon as nothing is left after rounding to half sets (11.9 of 12 is the target, not 0 sets short).
     else if (completed >= target.preferred || remainingToPreferred === 0) status = 'done';
     else if (remainingToPreferred > achievable && remainingToMin > 0) status = 'at_risk';
@@ -188,7 +198,7 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
     if (status === 'done' || status === 'over') {
       moreVolumeJustified = 'no';
       justification = status === 'over'
-        ? L(`Above the current upper bound (${target.max}). Extra sets are unlikely to add much (diminishing returns) and add fatigue.`,
+        ? levelNote ?? L(`Above the current upper bound (${target.max}). Extra sets are unlikely to add much (diminishing returns) and add fatigue.`,
           `Выше текущей верхней границы (${num(target.max)}). Дополнительные подходы вряд ли дадут заметную прибавку (убывающая отдача) и добавляют усталость.`)
         : L('Target reached — no additional sets are required just to satisfy a number.', 'Цель достигнута — дополнительные подходы ради цифры не нужны.');
     } else if (planRec.status === 'recovering' && planRec.hoursLeftExact > RECOVERY_TOLERANCE_H) {
@@ -264,7 +274,7 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
     const todayLeft = displaySets(todayOpen).value;
 
     return {
-      muscle: m, target, volume, completed, remainingToMin, remainingToPreferred, pctOfPreferred: pct, status, recovery: rec, trend,
+      muscle: m, target, volume, completed, remainingToMin, remainingToPreferred, pctOfPreferred: pct, status, level, levelNote, recovery: rec, trend,
       moreVolumeJustified, justification, explanation, todayShare, doneToday, todayOpen, todayLeft, todayBlocked, sessionCap, carryOver, todayNote,
       targetMet: remainingAtDayStart <= 0, shareRaised,
     };
@@ -300,25 +310,30 @@ export type WeekGroup = 'today' | 'later' | 'done';
 
 /**
  * The Week screen's rows, grouped and ordered by the number each row shows (owner 2026-11-27):
- * TODAY — sets open today (the "today n" chip), most open first; LATER THIS WEEK — sets left in the week but none
+ * TODAY — sets open today that fit in the workout (the "today n" chip), most first; NEXT TIME — sets left but none
  * today (recovering, or today's share done), most left first; DONE — the week's target reached, in the usual muscle
  * order. Ties keep the usual muscle order. Empty groups are left out.
  */
-export function weekGroups(ms: MuscleWeek[]): { group: WeekGroup; muscles: MuscleWeek[] }[] {
+export function weekGroups(ms: MuscleWeek[], fits: TodayFits = null): { group: WeekGroup; muscles: MuscleWeek[] }[] {
   const order = new Map(ms.map((m, i) => [m.muscle, i]));
   const by = (f: (m: MuscleWeek) => number) => (x: MuscleWeek, y: MuscleWeek) => f(y) - f(x) || (order.get(x.muscle) ?? 0) - (order.get(y.muscle) ?? 0);
   const done = ms.filter((m) => m.remainingToPreferred <= 0);
-  const today = ms.filter((m) => m.remainingToPreferred > 0 && weekChip(m) === 'today')
-    .sort((x, y) => y.todayOpen - x.todayOpen || by((m) => m.remainingToPreferred)(x, y));
-  const later = ms.filter((m) => m.remainingToPreferred > 0 && weekChip(m) !== 'today').sort(by((m) => m.remainingToPreferred));
+  const today = ms.filter((m) => m.remainingToPreferred > 0 && weekChip(m, fits) === 'today')
+    .sort((x, y) => todaySets(y, fits) - todaySets(x, fits) || by((m) => m.remainingToPreferred)(x, y));
+  const later = ms.filter((m) => m.remainingToPreferred > 0 && weekChip(m, fits) !== 'today').sort(by((m) => m.remainingToPreferred));
   return ([['today', today], ['later', later], ['done', done]] as [WeekGroup, MuscleWeek[]][])
     .filter(([, list]) => list.length).map(([group, muscles]) => ({ group, muscles }));
 }
 
-export function weekChip(m: Pick<MuscleWeek, 'todayBlocked' | 'remainingToPreferred' | 'todayOpen'>): 'recovering' | 'today' | null {
+/** Sets per muscle that fit in today's workout (`planner.fitsToday`); null = everything open today fits. */
+export type TodayFits = Partial<Record<MuscleId, number>> | null;
+/** Sets of a muscle still to do today: its open share, or what the workout has room for. Raw. */
+export const todaySets = (m: Pick<MuscleWeek, 'muscle' | 'todayOpen'>, fits: TodayFits): number => (fits ? Math.min(m.todayOpen, fits[m.muscle] ?? 0) : m.todayOpen);
+
+export function weekChip(m: Pick<MuscleWeek, 'muscle' | 'todayBlocked' | 'remainingToPreferred' | 'todayOpen'>, fits: TodayFits = null): 'recovering' | 'today' | null {
   if (m.todayBlocked) return 'recovering';
   if (m.remainingToPreferred <= 0) return null;
-  return isOpen(m.todayOpen) ? 'today' : null;
+  return isOpen(todaySets(m, fits)) ? 'today' : null;
 }
 
 /** "≈2.5 sets left today" / "1 set left today" — one wording for the suggestion headers. */

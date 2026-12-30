@@ -18,7 +18,10 @@ import { computeVolume, qualitySetTotal } from '../src/domain/volume';
 import { fitToday, sessionWindowH } from '../src/domain/weekPlan';
 import type { AppData } from '../src/domain/appdata';
 import type { Workout, WorkoutSet } from '../src/domain/types';
-import { data, ex, set, workout } from './fixtures';
+import { data as fixtureData, ex, set, workout } from './fixtures';
+
+/** The hand-computed numbers here use the weekly targets before 2026-12-30 (Settings: "Earlier"). */
+const data: typeof fixtureData = (ws, patch) => { const d = fixtureData(ws, patch); return { ...d, settings: { ...d.settings, weeklySetLevels: 'earlier' } }; };
 
 const Q = DEFAULT_QUALITY;
 const reg = buildRegistry([], []);

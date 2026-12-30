@@ -15,8 +15,8 @@ export const DEFAULT_QUALITY: QualityModel = {
   lowRepCredit: 0.8,
   minRepsForCredit: 1,
   // Per-session note (owner's decision 2026-11-24, Part 7 G.1 #1): every set counts (×1). Above ~11 effective sets
-  // per muscle in one session the app shows a note only — no PubMed-indexed study of a per-session ceiling exists
-  // (the earlier ×0.5 rested on an unindexed preprint). Both numbers stay editable in Settings.
+  // per muscle in one session the app shows a note only: beyond that, extra sets were no longer measurably better
+  // (Remmert 2026) — a limit of measurement, not a ceiling. Both numbers stay editable in Settings.
   sessionCreditCap: 11,
   beyondSessionCapCredit: 1,
   // Practical assumption (not a study value): when no RIR was logged, the owner's "how did it feel"
@@ -43,11 +43,13 @@ export function defaultSettings(): Settings {
     defaultTargetRir: 2,
     significantStimulusSets: 2,
     // Planning cap: never suggest more than this many effective sets for one muscle in one session.
-    // (Remmert 2025, preprint: no detectable extra hypertrophy beyond ~11 fractional sets/muscle/session.)
+    // (Remmert 2026: no measurable extra hypertrophy beyond ~11 fractional sets/muscle/session.)
     perSessionSetCap: 10,
     quality: { ...DEFAULT_QUALITY, rirCredit: [...DEFAULT_QUALITY.rirCredit] },
     targetOverrides: {},
     priorities: {},
+    weeklySetLevels: 'evidence',
+    workoutSets: null,
     learning: { startDate: null, endedOn: null, lengthDays: 30 },
     showOptionalTracking: true,
   };

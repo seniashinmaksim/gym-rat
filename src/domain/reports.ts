@@ -97,7 +97,7 @@ export function weeklyReport(bucket: WeekBucket, a: Analysis, data: AppData): We
   for (const m of TRACKED_MUSCLES) {
     const v = bucket.volume.muscles[m];
     const t = snap?.targets[m] ?? a.targets[m];
-    const result = v.effective > t.max ? 'excess' : v.effective >= t.preferred ? 'met' : v.effective < t.min ? 'short' : 'within';
+    const result = v.effective >= t.preferred && Math.max(v.effective, v.fractional) > t.max ? 'excess' : v.effective >= t.preferred ? 'met' : v.effective < t.min ? 'short' : 'within';
     rows.push({ muscle: m, effective: v.effective, direct: v.directSets, indirect: v.indirectSets, min: t.min, preferred: t.preferred, max: t.max, result });
   }
   const inWeek = (d: string) => d >= bucket.range.start && d <= bucket.range.end;

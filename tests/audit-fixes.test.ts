@@ -20,7 +20,10 @@ import { summarizeSession } from '../src/domain/sessionSummary';
 import type { BodyMeasurement, Equipment, Workout, WorkoutSet } from '../src/domain/types';
 import { computeVolume } from '../src/domain/volume';
 import { RULE_BY_ID } from '../src/data/scientific-evidence/rules';
-import { data, ex, set, workout } from './fixtures';
+import { data as fixtureData, ex, set, workout } from './fixtures';
+
+/** The hand-computed numbers here use the weekly targets before 2026-12-30 (Settings: "Earlier"). */
+const data: typeof fixtureData = (ws, patch) => { const d = fixtureData(ws, patch); return { ...d, settings: { ...d.settings, weeklySetLevels: 'earlier' } }; };
 import { dataQualityHistory, dayAfterLast } from './sim/dataQuality';
 
 const reg = buildRegistry([], []);
@@ -479,6 +482,7 @@ describe('C-1 pain hold and "avoid" also apply to the new-exercise path', () => 
 describe('C-3 volume is reduced for a decline only when effort is known and adequate', () => {
   const chest = (edit: (s: WorkoutSet) => WorkoutSet) => {
     const d = dataQualityHistory({ sessions: 16, trend: 'down' });
+    d.settings.weeklySetLevels = 'earlier';
     d.workouts = d.workouts.map((w) => ({ ...w, exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map(edit) })) }));
     const a = analyze(d, dayAfterLast(d, 3));
     return { t: a.targets.chest, trend: muscle(a, 'chest').trend.overall };

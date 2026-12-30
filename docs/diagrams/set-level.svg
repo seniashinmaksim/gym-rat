@@ -113,7 +113,7 @@
 <text x="350" y="427" fill="#052e16" font-weight="700">Failure profile</text>
 <text x="350" y="442" fill="#052e16">(share stopped before failure)</text>
 </g>
-<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_target_reference · basis: research_informed_heuristic</title>
+<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_set_levels · basis: research_informed_heuristic</title>
 <rect x="980" y="66" width="230" height="67" rx="9" fill="#f0fdf4" stroke="#2563eb" stroke-width="2.5"/>
 <text x="990" y="86" fill="#052e16" font-weight="700">analyze()</text>
 <text x="990" y="101" fill="#052e16">the week, per muscle:</text>

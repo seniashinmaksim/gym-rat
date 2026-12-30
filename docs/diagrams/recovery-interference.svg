@@ -82,7 +82,7 @@
 <text x="350" y="190" fill="#431407">last ticked set · end time</text>
 <text x="350" y="205" fill="#431407">· start + duration · start · 18:00</text>
 </g>
-<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_target_reference · basis: research_informed_heuristic</title>
+<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_set_levels · basis: research_informed_heuristic</title>
 <rect x="660" y="66" width="230" height="67" rx="9" fill="#f0fdf4" stroke="#2563eb" stroke-width="2.5"/>
 <text x="670" y="86" fill="#052e16" font-weight="700">analyze()</text>
 <text x="670" y="101" fill="#052e16">the week, per muscle:</text>
@@ -166,7 +166,7 @@
 <rect x="1300" y="332" width="230" height="37" rx="9" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
 <text x="1310" y="352" fill="#0f172a" font-weight="700">Habit line</text>
 </g>
-<g><title>src/domain/planner#generateWorkout · rules: planner_session_allocation, exercise_order, planner_returning · basis: heuristic</title>
+<g><title>src/domain/planner#generateWorkout · rules: workout_size, planner_session_allocation, exercise_order, planner_returning · basis: heuristic</title>
 <rect x="980" y="732" width="230" height="37" rx="9" fill="#fdf2f8" stroke="#ea580c" stroke-width="2.5"/>
 <text x="990" y="752" fill="#500724" font-weight="700">Next workout plan</text>
 </g>

@@ -50,7 +50,7 @@ export const NODES = {
   // ---- D: week
   weekly: { layer: 'D', kind: 'aggregation', label: 'Weekly buckets\n(partial first week)', ref: `${D}history#weeklyHistory`, rules: [] },
   volresp: { layer: 'D', kind: 'rule', label: 'Individual volume\n±1–2 on evidence', ref: `${D}volumeResponse#volumeDecision`, rules: ['volume_individual'] },
-  targets: { layer: 'D', kind: 'formula', label: 'Weekly targets\n(reference → your level)', ref: `${D}targets#computeTargets`, rules: ['weekly_target_reference', 'volume_individual'] },
+  targets: { layer: 'D', kind: 'formula', label: 'Weekly targets\n(4 / 9 / 18, the same every week)', ref: `${D}targets#computeTargets`, rules: ['weekly_set_levels', 'volume_individual'] },
   usual: { layer: 'D', kind: 'rule', label: 'Usual training days\n(≥ ½ of 4 full weeks)', ref: `${D}weekPlan#usualTrainingDays`, rules: ['todays_share'] },
   fit: { layer: 'D', kind: 'decision', label: "Today's share\n(recovery-aware week fit)", ref: `${D}weekPlan#fitToday`, rules: ['todays_share'] },
   extra: { layer: 'D', kind: 'decision', label: 'Extra short session\n(≥ 2 on a muscle / ≥ 4)', ref: `${D}weekPlan#suggestExtraSession`, rules: ['todays_share'] },
@@ -58,13 +58,13 @@ export const NODES = {
   trend: { layer: 'D', kind: 'rule', label: 'Trend class\n±1 %/session · 6 in 8 weeks', ref: `${D}progression#classifyTrend`, rules: ['plateau', 'single_bad_session', 'sustained_decline'] },
   nextload: { layer: 'D', kind: 'decision', label: 'Double progression\nINCREASE / KEEP / REDUCE', ref: `${D}progression#suggestNextLoad`, rules: ['double_progression', 'benchmark_exclusion', 'rest_attribution'] },
   baseline: { layer: 'D', kind: 'formula', label: 'Baseline & progress %\n(first 28 days)', ref: `${D}baseline#strengthProgress`, rules: [] },
-  analyze: { layer: 'D', kind: 'aggregation', label: 'analyze()\nthe week, per muscle:\ndone · target · left · today · recovery', ref: `${D}analysis#analyze`, rules: ['todays_share', 'weekly_target_reference'] },
+  analyze: { layer: 'D', kind: 'aggregation', label: 'analyze()\nthe week, per muscle:\ndone · target · left · today · recovery', ref: `${D}analysis#analyze`, rules: ['todays_share', 'weekly_set_levels'] },
 
   // ---- E: planning & decisions
   readiness: { layer: 'E', kind: 'rule', label: 'Operating mode\n& calibration', ref: `${D}readiness#readinessReport`, rules: ['planner_modes', 'planner_calibration'] },
   prescribe: { layer: 'E', kind: 'formula', label: 'Prescription\nsets · kg · reps · RIR · rest', ref: `${D}prescription#prescribe`, rules: ['presc_set_count', 'presc_rep_ranges', 'presc_rir_targets', 'presc_rest', 'presc_confidence'] },
   alloc: { layer: 'E', kind: 'formula', label: 'Set allocation\n(one routine, final order)', ref: `${D}planner#allocateSets`, rules: ['planner_session_allocation'] },
-  planner: { layer: 'E', kind: 'decision', label: 'Next workout plan', ref: `${D}planner#generateWorkout`, rules: ['planner_session_allocation', 'exercise_order', 'planner_returning'] },
+  planner: { layer: 'E', kind: 'decision', label: 'Next workout plan', ref: `${D}planner#generateWorkout`, rules: ['workout_size', 'planner_session_allocation', 'exercise_order', 'planner_returning'] },
   replan: { layer: 'E', kind: 'decision', label: 'Live re-plan\n(from what was done)', ref: `${D}planner#replanPending`, rules: ['planner_live_reassessment'] },
   replace: { layer: 'E', kind: 'decision', label: 'Replacement options\n(same primary, free machine)', ref: `${D}planner#replacementOptions`, rules: [] },
   fatigue: { layer: 'E', kind: 'rule', label: 'Fatigue cost\nHIGH / MODERATE / LOW', ref: `${D}fatigue#fatigueCostOf`, rules: ['fatigue_cost'] },

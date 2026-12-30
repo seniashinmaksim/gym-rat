@@ -3,7 +3,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../src/domain/analysis';
-import { data, ex, set, workout } from './fixtures';
+import { data as fixtureData, ex, set, workout } from './fixtures';
+
+/** The hand-computed numbers here use the weekly targets before 2026-12-30 (Settings: "Earlier"). */
+const data: typeof fixtureData = (ws, patch) => { const d = fixtureData(ws, patch); return { ...d, settings: { ...d.settings, weeklySetLevels: 'earlier' } }; };
 
 const times = <T>(n: number, mk: () => T) => Array.from({ length: n }, mk);
 const chestDay = (d: string, n = 3) => workout(d, [ex('pec_deck', times(n, () => set(40, 12, 2)))], { startTime: '17:00', endTime: '18:00' });

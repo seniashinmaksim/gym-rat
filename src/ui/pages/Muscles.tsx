@@ -1,3 +1,4 @@
+import { setLevelLabel } from '../../domain/setLevels';
 import { weekChip } from '../../domain/analysis';
 import { accentHex } from '../accent';
 import { useMemo, useState } from 'react';
@@ -10,7 +11,7 @@ import { store, useData } from '../../lib/store';
 import { IconEdit, IconInfo } from '../components/icons';
 import {
   Badge, Button, Callout, Card, CardTitle, ConfidenceBadge, cx, Field, fmt, Input, Modal, NumInput, Page, Segmented, Select, Stat,
-  Table, Td, toast, VolumeBar, Why,
+  LEVEL_TEXT, Table, Td, toast, VolumeBar, Why,
 } from '../components/ui';
 import { useAnalysis, useNames } from '../hooks';
 import { L, byLang, num, ruPlural } from '../../i18n';
@@ -169,7 +170,8 @@ function MuscleCard({ m, onEdit }: { m: MuscleWeek; onEdit: () => void }) {
         </div>
         <span className="text-xs tabular-nums text-ink-500">{L(`${fmt(m.completed)} done`, `${fmt(m.completed)} сделано`)}</span>
       </div>
-      <div className="mt-2"><VolumeBar completed={m.completed} preferred={m.target.preferred} today={weekChip(m) === 'today' ? m.todayOpen : 0} /></div>
+      <div className="mt-2"><VolumeBar completed={m.completed} preferred={m.target.preferred} min={m.target.min} level={m.level} today={weekChip(m) === 'today' ? m.todayOpen : 0} /></div>
+      {m.completed > 0 && <p className={cx('mt-1.5 text-xs font-semibold', LEVEL_TEXT[m.level])}>{setLevelLabel(m.level)}{m.levelNote ? `. ${m.levelNote}` : ''}</p>}
       <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-xs">
         <MiniStat k={L('Direct sets', 'Прямые подх.')} v={m.volume.directSets} />
         <MiniStat k={L('Indirect sets', 'Косв. подх.')} v={m.volume.indirectSets} />
@@ -331,7 +333,7 @@ function TargetEditor({ muscle, mw, onClose }: { muscle: MuscleId; mw: MuscleWee
   const [note, setNote] = useState(existing?.note ?? '');
   const [priority, setPriority] = useState<MusclePriority>(data.settings.priorities[muscle] ?? 'normal');
   const [busy, setBusy] = useState(false);
-  const ref = MUSCLE_BY_ID[muscle].reference;
+  const ref = data.settings.weeklySetLevels === 'earlier' ? MUSCLE_BY_ID[muscle].referenceEarlier : MUSCLE_BY_ID[muscle].reference;
 
   const valid = min != null && pref != null && max != null && min >= 0 && min <= pref && pref <= max && max <= 40;
 

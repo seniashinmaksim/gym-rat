@@ -27,7 +27,7 @@
 <path d="M1210,743 C1255,743 1255,454.5 1210,454.5" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#m-call)" opacity="0.85"><title>choicelearn → choice (call)</title></path>
 <path d="M250,188.5 C615,188.5 615,454.5 980,454.5" fill="none" stroke="#0891b2" stroke-width="1.6" stroke-dasharray="2 3" marker-end="url(#m-data)" opacity="0.85"><title>in_workout → choice (data): the live session: done sets, busy machines · field busyEquipment</title></path>
 <path d="M1210,454.5 C1255,454.5 1255,314 1300,314" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>choice → ui_picker (ui)</title></path>
-<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_target_reference · basis: research_informed_heuristic</title>
+<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_set_levels · basis: research_informed_heuristic</title>
 <rect x="660" y="66" width="230" height="67" rx="9" fill="#f0fdf4" stroke="#2563eb" stroke-width="2.5"/>
 <text x="670" y="86" fill="#052e16" font-weight="700">analyze()</text>
 <text x="670" y="101" fill="#052e16">the week, per muscle:</text>
@@ -48,7 +48,7 @@
 <text x="990" y="160" fill="#431407" font-weight="700">Operating mode</text>
 <text x="990" y="175" fill="#431407">&amp; calibration</text>
 </g>
-<g><title>src/domain/planner#generateWorkout · rules: planner_session_allocation, exercise_order, planner_returning · basis: heuristic</title>
+<g><title>src/domain/planner#generateWorkout · rules: workout_size, planner_session_allocation, exercise_order, planner_returning · basis: heuristic</title>
 <rect x="980" y="214" width="230" height="37" rx="9" fill="#fdf2f8" stroke="#ea580c" stroke-width="2.5"/>
 <text x="990" y="234" fill="#500724" font-weight="700">Next workout plan</text>
 </g>

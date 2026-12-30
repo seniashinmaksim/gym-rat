@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { weekChip, weekGroups, displaySets, type WeekGroup } from '../../domain/analysis';
+import { weekChip, weekGroups, displaySets, todaySets, type TodayFits, type WeekGroup } from '../../domain/analysis';
+import { usualWorkoutSets } from '../../domain/planner';
+import { setLevelLabel } from '../../domain/setLevels';
+import { useTodayFits } from '../todayFits';
 import { Link } from 'react-router-dom';
 import type { MuscleWeek } from '../../domain/analysis';
 import { formatDate, diffDays } from '../../domain/dates';
@@ -17,7 +20,7 @@ import { NextWorkoutCard } from '../components/NextWorkout';
 import { useData } from '../../lib/store';
 import { BodyMap, type BodyMapMode } from '../components/BodyMap';
 import { IconAlert, IconChevronDown, IconImport, IconPlus } from '../components/icons';
-import { Badge, Button, Callout, Card, ConfidenceBadge, cx, Empty, fmt, Page, Segmented, undoToast, VolumeBar, VolumeLegend, Why } from '../components/ui';
+import { Badge, Button, Callout, Card, ConfidenceBadge, cx, Empty, fmt, LEVEL_TEXT, Page, Segmented, undoToast, VolumeBar, VolumeLegend, Why } from '../components/ui';
 import { useAnalysis, useNames } from '../hooks';
 import { activeMoves, forwardHabit, moveNeedsSetup } from '../../domain/sequence';
 import { KG, L, num, ruPlural } from '../../i18n';
@@ -109,7 +112,14 @@ export function DashboardPage() {
     if (pending) void store.saveSnapshot(buildSnapshot(pending, a.targets, data));
   }, [pending?.range.start]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const groups = useMemo(() => weekGroups(a.muscles), [a.muscles]);
+  // The workout size starts as the owner's usual one (once, as soon as it is known); shown on the plan card, editable in Settings.
+  const usual = data.settings.workoutSets == null ? usualWorkoutSets(data, a) : null;
+  useEffect(() => {
+    if (usual != null) void store.saveSettings({ workoutSets: usual });
+  }, [usual]);
+
+  const fits = useTodayFits(a);
+  const groups = useMemo(() => weekGroups(a.muscles, fits), [a.muscles, fits]);
 
   const subtitle = (
     <span>{formatDate(a.week.start, { day: 'numeric', month: 'short' })} – {formatDate(a.week.end, { day: 'numeric', month: 'short' })} · {L(`${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'} left`, `${ruPlural(a.daysLeft, 'остался', 'осталось', 'осталось')} ${a.daysLeft} ${ruPlural(a.daysLeft, 'день', 'дня', 'дней')}`)}</span>
@@ -158,7 +168,7 @@ export function DashboardPage() {
               <span>{GROUP_TITLE[g.group]()}</span><span className="text-right">{g.group === 'done' ? '' : L('Left this week', 'Осталось за неделю')}</span>
             </div>
             <ul className="divide-y divide-ink-100 dark:divide-ink-800/70">
-              {g.muscles.map((m) => <MuscleRow key={m.muscle} m={m} open={open === m.muscle} onToggle={() => setOpen(open === m.muscle ? null : m.muscle)} />)}
+              {g.muscles.map((m) => <MuscleRow key={m.muscle} m={m} fits={fits} open={open === m.muscle} onToggle={() => setOpen(open === m.muscle ? null : m.muscle)} />)}
             </ul>
           </section>
         ))}
@@ -180,7 +190,7 @@ export function DashboardPage() {
 
 // ---------------------------------------------------------------- Muscle list
 
-function MuscleRow({ m, open, onToggle }: { m: MuscleWeek; open: boolean; onToggle: () => void }) {
+function MuscleRow({ m, fits, open, onToggle }: { m: MuscleWeek; fits: TodayFits; open: boolean; onToggle: () => void }) {
   const names = useNames();
   const done = m.remainingToPreferred <= 0;
   return (
@@ -190,18 +200,20 @@ function MuscleRow({ m, open, onToggle }: { m: MuscleWeek; open: boolean; onTogg
           <span className="min-w-0">
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="break-words text-[15px] font-semibold text-ink-900 dark:text-white">{names.muscle(m.muscle)}</span>
-              {statusChip(m)}
+              {statusChip(m, fits)}
             </span>
             <span className="mt-0.5 block font-display text-xl font-bold tabular-nums text-ink-700 dark:text-ink-200" data-testid="done-target">
               {fmt(m.completed)}<span className="text-ink-400 dark:text-ink-500"> / {fmt(m.target.preferred)}</span>
+              {m.completed > 0 && <span className={cx('ml-2 font-sans text-xs font-semibold', LEVEL_TEXT[m.level])} data-testid="set-level">{setLevelLabel(m.level)}</span>}
             </span>
           </span>
           <span className="flex min-w-[4.5rem] flex-col items-end">
             <span className={cx('font-display text-num-lg font-extrabold tabular-nums', done ? 'text-emerald-600 dark:text-emerald-400' : 'text-ink-900 dark:text-white')} data-testid="left">{done ? '✓' : fmt(m.remainingToPreferred)}</span>
-            <span className={cx('mt-0.5 text-label font-bold uppercase', done ? 'text-emerald-600 dark:text-emerald-400' : 'text-ink-500')}>{done ? (m.status === 'over' ? L('Over', 'Сверх') : L('Done', 'Готово')) : L('Left', 'Осталось')}</span>
+            <span className={cx('mt-0.5 text-label font-bold uppercase', done ? 'text-emerald-600 dark:text-emerald-400' : 'text-ink-500')}>{done ? L('Done', 'Готово') : L('Left', 'Осталось')}</span>
           </span>
         </div>
-        <div className="mt-2"><VolumeBar completed={m.completed} preferred={m.target.preferred} today={weekChip(m) === 'today' ? m.todayOpen : 0} height={6} /></div>
+        <div className="mt-2"><VolumeBar completed={m.completed} preferred={m.target.preferred} min={m.target.min} level={m.level} today={weekChip(m, fits) === 'today' ? todaySets(m, fits) : 0} height={6} /></div>
+        {m.levelNote && <p className={cx('mt-1.5 text-xs leading-snug', LEVEL_TEXT[m.level])} data-testid="level-note">{m.levelNote}</p>}
       </button>
       {open && <div className="px-4 pb-4 sm:px-5"><MuscleDetail m={m} /></div>}
     </li>
@@ -210,16 +222,16 @@ function MuscleRow({ m, open, onToggle }: { m: MuscleWeek; open: boolean; onTogg
 
 const GROUP_TITLE: Record<WeekGroup, () => string> = {
   today: () => L('Today', 'Сегодня'),
-  later: () => L('Later this week', 'Позже на неделе'),
+  later: () => L('Next time', 'В следующий раз'),
   done: () => L('Done this week', 'Готово на этой неделе'),
 };
 
 /** One small tag: today's share, or recovery (never both). */
-function statusChip(m: MuscleWeek) {
+function statusChip(m: MuscleWeek, fits: TodayFits) {
   // Only an EARLIER session holds a muscle (todayBlocked) — today's own sets never do (second analysis B-1).
-  const chip = weekChip(m);
+  const chip = weekChip(m, fits);
   if (chip === 'recovering') return <Badge tone="warn">{L('RECOVERING', 'ВОССТ.')}</Badge>;
-  if (chip === 'today') return <Badge tone="accent">{L('today', 'сегодня')} {displaySets(m.todayOpen).text}</Badge>;
+  if (chip === 'today') return <Badge tone="accent">{L('today', 'сегодня')} {displaySets(todaySets(m, fits)).text}</Badge>;
   return null;
 }
 

@@ -11,7 +11,10 @@ import { baseWindowHours, estimateRecovery } from '../src/domain/recovery';
 import { buildRegistry } from '../src/domain/registry';
 import { buildSnapshot, pendingSnapshot, weeklyReport } from '../src/domain/reports';
 import { computeVolume } from '../src/domain/volume';
-import { data, ex, set, workout } from './fixtures';
+import { data as fixtureData, ex, set, workout } from './fixtures';
+
+/** The hand-computed numbers here use the weekly targets before 2026-12-30 (Settings: "Earlier"). */
+const data: typeof fixtureData = (ws, patch) => { const d = fixtureData(ws, patch); return { ...d, settings: { ...d.settings, weeklySetLevels: 'earlier' } }; };
 
 const reg = buildRegistry([], []);
 const muscle = (a: ReturnType<typeof analyze>, m: string) => a.muscles.find((x) => x.muscle === m)!;

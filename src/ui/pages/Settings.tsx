@@ -1,3 +1,4 @@
+import { WORKOUT_SETS_RANGE } from '../../domain/planner';
 import { TrainingCard } from '../train/TrainSettings';
 import { useMemo, useState } from 'react';
 import { LEVEL_LABEL, MODE_LABEL, readinessReport, type ReadinessLevel } from '../../domain/readiness';
@@ -41,11 +42,22 @@ export function SettingsPage() {
                 {DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
               </Select>
             </Field>
-            <Field label={L('Training experience', 'Стаж тренировок')} hint={L('Shifts the provisional reference ranges by about ±2 sets.', 'Сдвигает предварительные ориентиры примерно на ±2 подхода.')}>
+            <Field label={L('Working sets per workout', 'Рабочих подходов за тренировку')} hint={L('The plan never goes past it; the rest waits for next time. Starts as your usual size.', 'План не выходит за это число, остальное — в следующий раз. Вначале это ваш обычный объём.')}>
+              <Select value={s.workoutSets ?? ''} data-testid="workout-sets" onChange={(e) => save({ workoutSets: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">{L('My usual', 'Как обычно')}</option>
+                {Array.from({ length: WORKOUT_SETS_RANGE[1] - WORKOUT_SETS_RANGE[0] + 1 }, (_, i) => i + WORKOUT_SETS_RANGE[0]).map((n) => <option key={n} value={n}>{n}</option>)}
+              </Select>
+            </Field>
+            <Field label={L('Weekly sets per muscle', 'Подходов на мышцу в неделю')} hint={L('Minimum / target / where more adds little. Your own targets (Muscles) stay.', 'Минимум / цель / дальше почти без пользы. Ваши собственные цели (Мышцы) остаются.')}>
+              <Select value={s.weeklySetLevels ?? 'evidence'} data-testid="set-levels" onChange={(e) => save({ weeklySetLevels: e.target.value as Settings['weeklySetLevels'] })}>
+                <option value="evidence">{L('New: 4 / 9 / 18', 'Новые: 4 / 9 / 18')}</option><option value="earlier">{L('Earlier: 6 / 10–12 / 18', 'Прежние: 6 / 10–12 / 18')}</option>
+              </Select>
+            </Field>
+            {s.weeklySetLevels === 'earlier' && <Field label={L('Training experience', 'Стаж тренировок')} hint={L('Shifts the earlier weekly targets by about ±2 sets.', 'Сдвигает прежние недельные цели примерно на ±2 подхода.')}>
               <Select value={s.experience} onChange={(e) => save({ experience: e.target.value as Settings['experience'] })}>
                 <option value="novice">{L('Novice (< 1 year)', 'Новичок (< 1 года)')}</option><option value="intermediate">{L('Intermediate', 'Средний')}</option><option value="advanced">{L('Advanced (5+ years)', 'Опытный (5+ лет)')}</option>
               </Select>
-            </Field>
+            </Field>}
             <Field label={L('Default target RIR', 'Целевой RIR по умолчанию')} hint={L('Intended effort for working sets (double progression).', 'Задуманное усилие в рабочих подходах (двойная прогрессия).')}>
               <NumInput value={s.defaultTargetRir} onChange={(v) => v != null && save({ defaultTargetRir: Math.max(0, Math.min(5, v)) })} />
             </Field>

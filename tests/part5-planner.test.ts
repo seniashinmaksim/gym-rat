@@ -224,6 +224,7 @@ describe('start, edit, adherence (E.3)', () => {
 describe('real gym conditions: order changes, busy machines, re-assessment (E.9)', () => {
   const setup = () => {
     const d = dataQualityHistory({ sessions: 14 });
+    d.settings.weeklySetLevels = 'earlier'; // lats 12: something of the pull-ups is left after 4 pulldown sets
     const now = dayAfterLast(d, 3);
     const a = analyze(d, now);
     const g: GeneratedWorkout = generateWorkout({ data: d, analysis: a, now });

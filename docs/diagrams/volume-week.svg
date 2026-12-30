@@ -50,8 +50,8 @@
 <text x="350" y="101" fill="#083344">effort × technique × ROM</text>
 <text x="350" y="116" fill="#083344">× drop × &lt; 5 reps</text>
 </g>
-<g><title>src/domain/quality#taperBeyondCap · rules: session_taper · basis: heuristic</title>
-<rect x="660" y="214" width="230" height="52" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+<g><title>src/domain/quality#taperBeyondCap · rules: session_taper · basis: research_informed_heuristic</title>
+<rect x="660" y="214" width="230" height="52" rx="9" fill="#fff7ed" stroke="#2563eb" stroke-width="2.5"/>
 <text x="670" y="234" fill="#431407" font-weight="700">Per-session note</text>
 <text x="670" y="249" fill="#431407">(&gt; ~11 sets, ×1 by default)</text>
 </g>
@@ -60,7 +60,7 @@
 <text x="990" y="234" fill="#052e16" font-weight="700">Weekly buckets</text>
 <text x="990" y="249" fill="#052e16">(partial first week)</text>
 </g>
-<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_target_reference · basis: research_informed_heuristic</title>
+<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_set_levels · basis: research_informed_heuristic</title>
 <rect x="980" y="288" width="230" height="67" rx="9" fill="#f0fdf4" stroke="#2563eb" stroke-width="2.5"/>
 <text x="990" y="308" fill="#052e16" font-weight="700">analyze()</text>
 <text x="990" y="323" fill="#052e16">the week, per muscle:</text>
@@ -71,10 +71,10 @@
 <text x="990" y="693" fill="#431407" font-weight="700">Individual volume</text>
 <text x="990" y="708" fill="#431407">±1–2 on evidence</text>
 </g>
-<g><title>src/domain/targets#computeTargets · rules: weekly_target_reference, volume_individual · basis: research_informed_heuristic</title>
+<g><title>src/domain/targets#computeTargets · rules: weekly_set_levels, volume_individual · basis: research_informed_heuristic</title>
 <rect x="980" y="140" width="230" height="52" rx="9" fill="#ecfeff" stroke="#2563eb" stroke-width="2.5"/>
 <text x="990" y="160" fill="#083344" font-weight="700">Weekly targets</text>
-<text x="990" y="175" fill="#083344">(reference → your level)</text>
+<text x="990" y="175" fill="#083344">(4 / 9 / 18, the same every week)</text>
 </g>
 <g><title>src/domain/types#TrainingBlock</title>
 <rect x="20" y="66" width="230" height="52" rx="9" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>

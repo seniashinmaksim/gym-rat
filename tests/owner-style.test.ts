@@ -69,7 +69,7 @@ describe('nine weeks of the owner’s logging style', () => {
     const s = (date: string) => ({ ...le.sessions[0], date, sets: [pt(55, 15), pt(40, 15), pt(40, 15), pt(40, 15)] });
     expect(suggestNextLoad([s('2026-12-01'), s('2026-12-08')], [10, 15], 2, 2.5, le.trend).action).toBe('hold');
   });
-  it('P1 targets are STATIC (owner 2026-11-25): after Learning Mode chest stays 12 although two sessions a week gave 3; an untrained muscle keeps its target', () => {
+  it('P1 targets are STATIC (owner 2026-11-25): after Learning Mode chest stays 9 although two sessions a week gave 3; an untrained muscle keeps its target', () => {
     const a = analyze(data(weeks(9)), at(8));
     expect(a.learning.active).toBe(false);
     for (const m of a.muscles) {
@@ -79,19 +79,19 @@ describe('nine weeks of the owner’s logging style', () => {
     }
     // Chest: 4 incline sets a week, the first (16 kg, ≤ 75 % of 22 kg) a warm-up by the numbers → own level 3 — an observation.
     expect(a.targets.chest.baseline).toBe(3);
-    expect(a.targets.chest.preferred).toBe(12);
-    expect(a.targets.calves.preferred).toBe(10);
+    expect(a.targets.chest.preferred).toBe(9);
+    expect(a.targets.calves.preferred).toBe(9);
     // The same numbers in week 1 (Learning Mode) and in week 9.
     const early = analyze(data(weeks(1)), at(0));
     expect(early.learning.active).toBe(true);
     for (const m of early.muscles) expect(m.target.preferred, m.muscle).toBe(a.targets[m.muscle].preferred);
   });
-  it('P1 priorities still move the reference: high = +2 (chest 14), maintain = the lowered reference (chest 5)', () => {
+  it('P1 priorities still move the reference: high = +2 (chest 11), maintain = the lowered reference (lats 3)', () => {
     const d = data(weeks(9));
     d.settings.priorities = { chest: 'high', lats: 'maintain' };
     const a = analyze(d, at(8));
-    expect(a.targets.chest.preferred).toBe(14);
-    expect(a.targets.lats.preferred).toBe(5); // max(2, round(6 × 0.75))
+    expect(a.targets.chest.preferred).toBe(11);
+    expect(a.targets.lats.preferred).toBe(3); // max(2, round(4 × 0.75))
   });
   it('P4 "still sore?" asks about muscles with a real session in the last 4 days; "sore" (+24 h) holds a muscle the window had released', () => {
     const d = data(weeks(1)); // Mon 23 + Wed 25 Nov

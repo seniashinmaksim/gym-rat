@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { formatDate, localNowParts } from '../../domain/dates';
 import { addMoves, bestMoveDay, forwardChecks, movePartners } from '../../domain/sequence';
 import type { MuscleId } from '../../domain/types';
@@ -150,11 +150,14 @@ export function NextWorkoutCard() {
             {data.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </Select>
         )}
+        {data.settings.workoutSets != null && (
+          <p className="text-xs text-ink-500" data-testid="workout-size">{L(`Workout size: ${data.settings.workoutSets} working sets`, `Объём тренировки: рабочих подходов — ${data.settings.workoutSets}`)} · <Link to="/settings" className="-my-3 inline-flex min-h-[44px] items-center font-medium text-accent-600 dark:text-accent-400">{L('Change', 'Изменить')}</Link></p>
+        )}
         <SorenessAsk className="mt-2" />
         {gen.returning && <p className="text-xs text-amber-700 dark:text-amber-300">{gen.notes.find((n) => /^(Returning|Возвра)/.test(n))}</p>}
       </div>
       {items.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-ink-600 dark:text-ink-300 sm:px-5">{gen.notes.find((n) => /^(Nothing|Ничего|Сегодня нич)/.test(n)) ?? L('Nothing planned — every muscle is done or recovering.', 'Ничего не запланировано — по всем мышцам цель выполнена или идёт восстановление.')}</p>
+        <p className="px-4 py-3 text-sm text-ink-600 dark:text-ink-300 sm:px-5">{gen.notes.find((n) => /^(Nothing|Ничего|Сегодня нич|Today's workout|Сегодняшняя)/.test(n)) ?? L('Nothing planned — every muscle is done or recovering.', 'Ничего не запланировано — по всем мышцам цель выполнена или идёт восстановление.')}</p>
       ) : (
         <ol className="mt-2 divide-y divide-ink-100 dark:divide-ink-800/70" data-testid="next-workout-list">
           {items.map((it, i) => (

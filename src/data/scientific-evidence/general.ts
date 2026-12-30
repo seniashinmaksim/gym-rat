@@ -200,7 +200,7 @@ export const GENERAL_EVIDENCE: GeneralEvidence[] = byLang(() => [
   },
   {
     topic: L("Weekly volume dose-response", "Недельный объём: зависимость «доза — эффект»"),
-    text: L("More weekly hard sets produce more hypertrophy with diminishing returns (more pronounced for strength). About 10 or more sets per muscle per week is supported as a reference; in trained men 12-20 vs >20 sets mostly did not differ. Supports the app's targets as references, not quotas.", "Больше тяжёлых подходов в неделю даёт больше гипертрофии с убывающей отдачей (она выражена сильнее для силы). Около 10 и более подходов на мышцу в неделю подтверждается как ориентир; у тренированных мужчин 12–20 и > 20 подходов в основном не различались. Это обосновывает цели приложения как ориентиры, а не нормы."),
+    text: L("More weekly hard sets produce more hypertrophy with diminishing returns (more pronounced for strength). About 4 weekly sets is the first number with a measurable average gain; 10 or more is supported as a reference; in trained men 12-20 vs >20 sets mostly did not differ. Supports the app's targets as references, not quotas.", "Больше тяжёлых подходов в неделю даёт больше гипертрофии с убывающей отдачей (она выражена сильнее для силы). Около 4 подходов в неделю — первое число с измеримым средним приростом; 10 и более подтверждается как ориентир; у тренированных мужчин 12–20 и > 20 подходов в основном не различались. Это обосновывает цели приложения как ориентиры, а не нормы."),
     evidenceLevel: "strong",
     refIds: [
       "pelland2026_volume_frequency",
@@ -220,10 +220,10 @@ export const GENERAL_EVIDENCE: GeneralEvidence[] = byLang(() => [
   },
   {
     topic: L("Per-session volume ceiling", "Потолок объёма за одну тренировку"),
-    text: L("No peer-reviewed, PubMed-indexed analysis of per-session volume was found. The ~11 fractional sets per session taper rests only on a preprint (Remmert 2025, no PMID, excluded) and must be labelled an assumption. Pelland 2026 modelled weekly volume and frequency, not per-session volume.", "Рецензированного анализа объёма за одну тренировку, индексированного в PubMed, не найдено. Плавное снижение зачёта после ~11 дробных подходов за тренировку опирается только на препринт (Remmert 2025, без PMID, исключён) и должно быть помечено как допущение. Pelland 2026 моделировал недельный объём и частоту, а не объём за одну тренировку."),
-    evidenceLevel: "very_limited",
+    text: L("Growth rises with sets per session with diminishing returns. Beyond about 11 sets for a muscle (indirect sets as half) more sets were no longer measurably better; data with very high volumes are scarce, so this is a limit of measurement, not a proven ceiling. The app counts every set and shows a note above 11.", "Рост увеличивается с числом подходов за тренировку с убывающей отдачей. Сверх примерно 11 подходов на мышцу (косвенные — за половину) дополнительные подходы уже не были измеримо лучше; данных с очень большим объёмом мало, поэтому это предел измерения, а не доказанный потолок. Приложение засчитывает каждый подход и показывает пометку сверх 11."),
+    evidenceLevel: "moderate",
     refIds: [
-      "pelland2026_volume_frequency"
+      "remmert2026_session_volume"
     ]
   },
   {

@@ -87,7 +87,7 @@
 <text x="30" y="190" fill="#1e1b4b">quality model · targets</text>
 <text x="30" y="205" fill="#1e1b4b">priorities · planned moves</text>
 </g>
-<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_target_reference · basis: research_informed_heuristic</title>
+<g><title>src/domain/analysis#analyze · rules: todays_share, weekly_set_levels · basis: research_informed_heuristic</title>
 <rect x="980" y="140" width="230" height="67" rx="9" fill="#f0fdf4" stroke="#2563eb" stroke-width="2.5"/>
 <text x="990" y="160" fill="#052e16" font-weight="700">analyze()</text>
 <text x="990" y="175" fill="#052e16">the week, per muscle:</text>
@@ -177,10 +177,10 @@
 <text x="990" y="249" fill="#052e16" font-weight="700">Histories · trend · plateau</text>
 <text x="990" y="264" fill="#052e16">(like with like)</text>
 </g>
-<g><title>src/domain/targets#computeTargets · rules: weekly_target_reference, volume_individual · basis: research_informed_heuristic</title>
+<g><title>src/domain/targets#computeTargets · rules: weekly_set_levels, volume_individual · basis: research_informed_heuristic</title>
 <rect x="980" y="66" width="230" height="52" rx="9" fill="#ecfeff" stroke="#2563eb" stroke-width="2.5"/>
 <text x="990" y="86" fill="#083344" font-weight="700">Weekly targets</text>
-<text x="990" y="101" fill="#083344">(reference → your level)</text>
+<text x="990" y="101" fill="#083344">(4 / 9 / 18, the same every week)</text>
 </g>
 <g><title>src/domain/weekPlan#fitToday · rules: todays_share · basis: research_informed_heuristic</title>
 <rect x="980" y="303" width="230" height="52" rx="9" fill="#fdf2f8" stroke="#2563eb" stroke-width="2.5"/>
@@ -219,7 +219,7 @@
 <text x="1310" y="338" fill="#083344" font-weight="700">Prescription</text>
 <text x="1310" y="353" fill="#083344">sets · kg · reps · RIR · rest</text>
 </g>
-<g><title>src/domain/planner#generateWorkout · rules: planner_session_allocation, exercise_order, planner_returning · basis: heuristic</title>
+<g><title>src/domain/planner#generateWorkout · rules: workout_size, planner_session_allocation, exercise_order, planner_returning · basis: heuristic</title>
 <rect x="1300" y="392" width="230" height="37" rx="9" fill="#fdf2f8" stroke="#ea580c" stroke-width="2.5"/>
 <text x="1310" y="412" fill="#500724" font-weight="700">Next workout plan</text>
 </g>

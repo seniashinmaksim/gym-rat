@@ -576,6 +576,10 @@ export interface Settings {
   quality: QualityModel;
   targetOverrides: Partial<Record<MuscleId, TargetOverride>>;
   priorities: Partial<Record<MuscleId, MusclePriority>>;
+  /** Weekly set levels: 'evidence' = 4 / 9 / 18 (2026-12-30, default), 'earlier' = the numbers before it. */
+  weeklySetLevels?: 'evidence' | 'earlier';
+  /** Working sets per planned workout. Filled once with the owner's usual size, editable; null = not known yet. */
+  workoutSets?: number | null;
   learning: { startDate: string | null; endedOn: string | null; lengthDays: number };
   showOptionalTracking: boolean;
   /** Rest-timer length started by every logged set, seconds (Part 6; absent = 150). */
