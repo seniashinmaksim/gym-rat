@@ -421,6 +421,15 @@ Rules specific to these movements:
 - **Week screen** (`analysis.weekGroups`, `VolumeBar`): rows grouped TODAY (sets open today, most first; ties → more left in the week) → LATER THIS WEEK (left in the week but none today, incl. recovering; most left first) → DONE (usual muscle order). The bar: solid = done, striped = still planned today, tick = target, green = week done (one key above the list); the old orange / blue / violet ranges and the faded "uncertain" part are gone (uncertain mappings stay in the row's details).
 - Tests: `tests/owner-session-1127.test.ts`, `e2e/owner-1127.spec.ts` (iPhone 13: the whole journey); the e2e helpers skip warm-ups and answer the angle with last time's.
 
+## S. Warm-ups that stop, and an honest "vs last time" (owner 2026-12-30)
+
+- **When a warm-up is offered** (`progression.warmupFor`, used by the prescription, the Strength page and the editor): body weight without added load → none; with a belt → one body-weight set (none after ≥ 2 sets for the muscle); isolation → one when cold, none after 1 set for that muscle; machine / cable compounds → two when cold, none after 2 sets; free-weight compounds (barbell, dumbbell, Smith), the leg press and squat machines keep one light set (~70 %), always skippable. All numbers are the app's choice (rule `warmups_not_counted`).
+- **Stopping midway:** "Enough — start working sets" (before the first one: "Skip warm-up") is saved on the exercise (`WorkoutExercise.warmupsEnded`, optional), so leaving the exercise does not bring them back; the warm-ups done stay; Undo.
+- **Harder than the last planned warm-up = a working set** (`liveFlow.countsAsWarmup`; assisted machines: less help); the button and the line say so before logging.
+- **Not offered any more** after 3 complete skips in a row on the same history (`prescription.warmupsDeclined`); one set marked as a warm-up brings them back.
+- **Comparison and numbers:** `setDelta`, "use last time's weight" (`lastSameSlot`) and the set numbers (`setNumber`) leave warm-ups out; a warm-up has no number. Before, three warm-ups shifted the comparison (8 reps against 10 could read as +2).
+- Tests: `tests/warmup-flow.test.ts`, `e2e/owner-1127.spec.ts`.
+
 ## Developer notes
 
 ### Architecture

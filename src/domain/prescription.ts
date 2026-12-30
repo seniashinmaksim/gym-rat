@@ -526,6 +526,19 @@ interface WarmupCtx {
   registry: ReturnType<typeof analyze>['registry'];
 }
 
+/** Offers skipped completely in a row before warm-ups stop being offered on an exercise (heuristic). */
+export const WARMUP_DECLINES = 3;
+
+/**
+ * The owner never does the warm-ups offered here: in each of the last WARMUP_DECLINES sessions (oldest first) in which
+ * they were offered — or done anyway — not one was done. Sessions without an offer say nothing.
+ */
+export function warmupsDeclined(history: WorkoutExercise[]): boolean {
+  const did = (e: WorkoutExercise) => e.sets.some((s) => s.type === 'warmup' && !s.planned);
+  const told = history.filter((e) => did(e) || (e.target?.warmups?.length ?? 0) > 0).slice(-WARMUP_DECLINES);
+  return told.length === WARMUP_DECLINES && told.every((e) => !did(e));
+}
+
 /**
  * Warm-ups: never counted. Based on the working weight, the exercise type (free-weight compound
  * ramps more than a machine isolation), earlier work for the same muscle in THIS session, whether
@@ -551,6 +564,8 @@ function planWarmups(c: WarmupCtx): { warmups: PrescribedWarmup[]; warmupReason:
     if (coef >= 0.5) priorSameMuscle += Math.ceil(countedSetCount(done, ['working']));
   });
 
+  // Offered and skipped completely several times in a row: not offered again until a warm-up is logged (owner 2026-12-30).
+  if (warmupsDeclined(c.raw.map((h) => h.ex))) return { warmups: [], warmupReason: L(`Not offered: you skipped the warm-up here ${WARMUP_DECLINES} times in a row. Mark any set as a warm-up and it comes back.`, `Не предлагается: вы пропустили разминку здесь ${WARMUP_DECLINES} раза подряд. Отметьте любой подход как разминочный — и она вернётся.`) };
   if (weight == null) return { warmups: [], warmupReason: L('No working weight known yet — no warm-up load can be prescribed; do an easy rehearsal set if needed.', 'Рабочий вес пока неизвестен — вес разминки назначить нельзя; при необходимости сделайте лёгкий пробный подход.') };
 
   // Assisted: warm up with MORE assistance (easier), never less.
@@ -567,10 +582,8 @@ function planWarmups(c: WarmupCtx): { warmups: PrescribedWarmup[]; warmupReason:
     if (priorSameMuscle >= 2) return { warmups: [], warmupReason: L(`Muscles already warm from ${priorSameMuscle} earlier sets — no warm-up needed.`, `Мышцы уже разогреты (подходов до этого: ${priorSameMuscle}) — разминка не нужна.`) };
     return { warmups: [{ weightKg: 0, reps: 5 }], warmupReason: L('One bodyweight-only set before adding the load.', 'Один подход только со своим весом перед добавлением отягощения.') };
   }
-  if (weight <= 0) {
-    if (def.category === 'compound' && priorSameMuscle < 2) return { warmups: [{ weightKg: 0, reps: 4 }], warmupReason: L('Bodyweight compound: one easy, short set to rehearse the movement.', 'Многосуставное упражнение со своим весом: один лёгкий короткий подход, чтобы отработать движение.') };
-    return { warmups: [], warmupReason: L('Bodyweight isolation — the first working set is its own warm-up.', 'Изолирующее упражнение со своим весом — первый рабочий подход сам служит разминкой.') };
-  }
+  // Owner 2026-12-30: body weight alone — straight to the working set (warmupFor says the same).
+  if (weight <= 0) return { warmups: [], warmupReason: warmupFor(def, 0, step, priorSameMuscle).reason };
 
   // Contextual plan from the shared rules (warmupFor), then adjusted.
   const base = warmupFor(def, weight, step, priorSameMuscle);
@@ -580,7 +593,6 @@ function planWarmups(c: WarmupCtx): { warmups: PrescribedWarmup[]; warmupReason:
     plan = plan.slice(1);
     reason = L('A compound that also worked these muscles was already done this session: shorter ramp for this movement.', 'В этой тренировке уже было многосуставное упражнение, которое задействовало эти мышцы: подводка для этого движения короче.');
   }
-  if (def.category === 'isolation' && priorSameMuscle === 1) reason = L('Isolation after a little same-muscle work: one moderate set.', 'Изолирующее упражнение после небольшой работы на ту же мышцу: один умеренный подход.');
 
   // Owner's own habit on this key: ≥ 2 sessions with logged warm-ups.
   const habitRows: { pct: number; reps: number }[][] = [];

@@ -231,7 +231,7 @@ function SeriesDetail({ p, onBack }: { p: ProgressionSeries; onBack: () => void 
         <p className="mt-2 text-[11px] text-ink-500">{p.trend.evidence}</p>
       </Section>
 
-      <Section title={L('Warm-up', 'Разминка')} hint={warm.sets.length ? warm.sets.map((s) => `${s.weight != null ? `${fmt(s.weight, 2)} ${KG()}` : BW()} × ${s.reps}`).join(' → ') : L('none needed', 'не нужна')}>
+      <Section title={L('Warm-up', 'Разминка')} hint={warm.sets.length ? warm.sets.map((s) => `${s.weight ? `${fmt(s.weight, 2)} ${KG()}` : BW()} × ${s.reps}`).join(' → ') : L('none needed', 'не нужна')}>
         <p className="text-xs text-ink-500">{warm.reason} {L('Assumes this is your first exercise for these muscles.', 'Расчёт для случая, когда это первое упражнение на эти мышцы.')}</p>
       </Section>
     </div>

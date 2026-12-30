@@ -58,9 +58,19 @@ test('owner 2026-11-27: bars, warm-ups, undo, Smith switch, bench angle', async 
   await expect(train).toHaveAttribute('data-view', 'set'); // a warm-up stays on the set screen
   await expect(page.locator('[data-testid="set-chip"][data-type="warmup"]')).toHaveCount(1);
   await expect(warm).toContainText(/Warm-up 2 of \d/);
+  // Owner 2026-12-30: "Enough" stops the warm-ups midway, keeps the one done, and is remembered after leaving the exercise.
+  await expect(page.getByTestId('skip-warmup')).toHaveText('Enough — start working sets');
+  await shot(page, 'squat-warmup-enough');
   await page.getByTestId('skip-warmup').click();
   await expect(warm).toHaveCount(0);
   await expect(page.getByTestId('weight-source')).toBeVisible();
+  await expect(page.getByTestId('log-set')).toHaveText('Log set'); // the first WORKING set: the warm-up has no number
+  await page.getByTestId('to-overview').click();
+  await expect(train).toHaveAttribute('data-view', 'overview');
+  await page.getByTestId('ov-row').filter({ hasText: /Back squat/ }).getByRole('button').first().click();
+  await expect(train).toHaveAttribute('data-view', 'set');
+  await expect(page.locator('[data-testid="set-chip"][data-type="warmup"]')).toHaveCount(1);
+  await expect(warm).toHaveCount(0);
 
   // ---- a working set, then "undo set" on the rest screen: back to the set screen with the set gone
   await typeNumber(page, 'reps-value', '8');

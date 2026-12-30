@@ -201,6 +201,8 @@ export interface WorkoutExercise {
    * logged set is measured up to this moment (instead of estimating the set's own duration). Used once, then cleared.
    */
   restEndedAt?: string;
+  /** Training mode: the owner stopped (or skipped) the offered warm-ups here; the ones already done stay. */
+  warmupsEnded?: boolean;
   /**
    * How many working sets the APP last planned for this exercise. A re-assessment may only replace planned sets
    * while the card still has exactly this many working sets (the owner added / removed / edited nothing).

@@ -794,12 +794,26 @@ export function warmupFor(
   priorSameMuscleSets: number,
 ): WarmupPlan {
   if (!def) return { sets: [], reason: L('Unknown exercise.', 'Неизвестное упражнение.') };
-  if (workingWeight == null || workingWeight <= 0) {
-    return { sets: [{ weight: null, reps: 8 }], reason: L('Bodyweight or unknown load: one easy set of ~8 reps to rehearse the movement.', 'Свой вес или вес неизвестен: один лёгкий подход на ~8 повторений, чтобы отработать движение.') };
+  // Owner 2026-12-30: body weight without added load has nothing lighter to warm up with — straight to the working set.
+  if (def.equipmentKind === 'bodyweight' ? !(workingWeight != null && workingWeight > 0) : workingWeight != null && workingWeight <= 0) {
+    return { sets: [], reason: L('Your own body weight — no warm-up set needed, start with the working sets.', 'Свой вес — разминочный подход не нужен, начинайте с рабочих.') };
+  }
+  if (workingWeight == null) {
+    return { sets: [{ weight: null, reps: 8 }], reason: L('Working weight unknown: one easy set of ~8 reps to rehearse the movement.', 'Рабочий вес неизвестен: один лёгкий подход на ~8 повторений, чтобы отработать движение.') };
+  }
+  if (def.equipmentKind === 'bodyweight') {
+    return priorSameMuscleSets >= 2 ? { sets: [], reason: L('Muscles already warm — no warm-up needed.', 'Мышцы уже разогреты — разминка не нужна.') }
+      : { sets: [{ weight: 0, reps: 5 }], reason: L('One bodyweight-only set before adding the load.', 'Один подход только со своим весом перед добавлением отягощения.') };
   }
   const r = (p: number) => Math.max(increment || 1, roundToIncrement(workingWeight * p, increment));
   const heavyPattern = ['squat', 'hinge', 'horizontal_push', 'incline_push', 'vertical_push'].includes(def.pattern);
   if (def.category === 'compound') {
+    // Already warm: heavy free weights, the leg press and squat machines keep one light set (skippable); other machines
+    // and cables need none (owner 2026-12-30).
+    const keepsOne = ['barbell', 'dumbbell', 'smith'].includes(def.equipmentKind) || def.pattern === 'squat';
+    if (priorSameMuscleSets >= 2 && !keepsOne) {
+      return { sets: [], reason: L(`No warm-up needed — these muscles already did ${priorSameMuscleSets} sets this session.`, `Разминка не нужна — эти мышцы уже выполнили ${priorSameMuscleSets} ${ruPlural(priorSameMuscleSets, 'подход', 'подхода', 'подходов')} за эту тренировку.`) };
+    }
     if (priorSameMuscleSets >= 2) {
       return { sets: [{ weight: r(0.7), reps: 4 }], reason: L(`Target muscles already warm from ${priorSameMuscleSets} earlier sets — one feeler set at ~70% to groove this movement.`, `Целевые мышцы уже разогреты (подходов до этого: ${priorSameMuscleSets}) — один пробный подход на ~70%, чтобы настроиться на движение.`) };
     }
@@ -808,7 +822,7 @@ export function warmupFor(
     }
     return { sets: [{ weight: r(0.5), reps: 8 }, { weight: r(0.75), reps: 3 }], reason: L('Stable machine compound: two ramp-up sets are usually enough.', 'Многосуставное упражнение в тренажёре: двух подводящих подходов обычно достаточно.') };
   }
-  if (priorSameMuscleSets >= 2) return { sets: [], reason: L(`No warm-up needed — this muscle already did ${priorSameMuscleSets} sets this session.`, `Разминка не нужна — эта мышца уже выполнила ${priorSameMuscleSets} ${ruPlural(priorSameMuscleSets, 'подход', 'подхода', 'подходов')} за эту тренировку.`) };
+  if (priorSameMuscleSets >= 1) return { sets: [], reason: L(`No warm-up needed — this muscle already did ${priorSameMuscleSets} ${priorSameMuscleSets === 1 ? 'set' : 'sets'} this session.`, `Разминка не нужна — эта мышца уже выполнила ${priorSameMuscleSets} ${ruPlural(priorSameMuscleSets, 'подход', 'подхода', 'подходов')} за эту тренировку.`) };
   return { sets: [{ weight: r(0.6), reps: 8 }], reason: L('Isolation exercise: one moderate set at ~60% to rehearse range of motion.', 'Изолирующее упражнение: один умеренный подход на ~60%, чтобы отработать амплитуду.') };
 }
 

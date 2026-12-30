@@ -15,7 +15,7 @@ import { barBreakdown, loadStep } from '../../domain/increments';
 import { barTypeOf, barWeightFor, FREE_VERSION, SMITH_VERSION, smithAt, type BarType } from '../../domain/barType';
 import {
   ANY_DOUBLE_TAP_MS, adjustRest, applyOffer, keepOffer, clearOtherRestEnds, clockStartMs, editSet, effortTapOf, effortTapPatch, exerciseProgress, isDoubleTap, lastEntryFor, lastLogged, logSet, mmss, nextSetsOffer, prefillNext, restState, restTargetFor, targetText, weightSource, type NextSetsOffer,
-  setDelta, setScore, toggleWarmup, REST_DEFAULT_SEC, REST_STEP_SEC, type EffortTap,
+  countsAsWarmup, lastSameSlot, setDelta, setNumber, setScore, toggleWarmup, REST_DEFAULT_SEC, REST_STEP_SEC, type EffortTap,
 } from '../../domain/liveFlow';
 import { applyPendingUpdate, replacementOptions, replanPending, targetFromPrescription, type ReplacementOption } from '../../domain/planner';
 import { optimality, rankOptions, suggestNext, type Optimality } from '../../domain/optimality';
@@ -555,12 +555,21 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
   const progress = exerciseProgress(ex);
 
   // Values offered for the set about to be logged (never counted until LOG SET).
-  // Warm-ups are offered first (owner 2026-11-27); "Skip warm-up" goes straight to the working weight.
-  const [skipWarm, setSkipWarm] = useState(false);
-  const fill = useMemo(() => prefillNext(ex, last, ex.target, skipWarm), [ex, last, skipWarm]);
+  // Warm-ups are offered first (owner 2026-11-27); they can be stopped at any point, which is saved on the exercise
+  // (owner 2026-12-30) — the ones already done stay.
+  const skipWarm = !!ex.warmupsEnded;
+  const fill = useMemo(() => prefillNext(ex, last), [ex, last]);
   const warm = fill.warmup ?? null;
   const [weight, setWeight] = useState<number | null>(fill.weightKg);
   const [reps, setReps] = useState<number | null>(fill.reps);
+  // Harder than the last planned warm-up: this is a working set, whatever step the warm-up is at.
+  const asWarmup = !!warm && countsAsWarmup(ex.target?.warmups ?? [], weight, loadMode);
+  const lastSlot = lastSameSlot(ex, last);
+  const nextNumber = setNumber(ex, null) as number;
+  const endWarmups = () => {
+    setEx(ex.id, (e) => ({ ...e, warmupsEnded: true }), true);
+    undoable(warm && warm.n > 1 ? L('Warm-up finished early', 'Разминка закончена раньше') : L('Warm-up skipped', 'Разминка пропущена'), (x) => ({ ...x, exercises: x.exercises.map((e) => { if (e.id !== ex.id) return e; const { warmupsEnded: _w, ...rest } = e; void _w; return rest; }) }));
+  };
   // Changes of the target (a Use, also a reps-only one) refresh the pre-filled values too.
   const fillKey = `${sets.length}:${last?.id ?? ''}:${ex.target?.weightKg ?? ''}:${JSON.stringify(ex.target?.reps ?? [])}:${ex.target?.adapted?.at ?? ''}:${skipWarm}`;
   // How the set went: answered together with weight and reps, before LOG SET (optional; cleared after each set).
@@ -624,7 +633,7 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
     if (reps == null || reps < 1) { toast(L('Enter the reps you did', 'Введите число повторений'), 'bad'); return; }
     const kg = weight ?? (loadMode === 'bodyweight_plus' ? 0 : null);
     if (kg == null) { toast(L('Enter the weight', 'Введите вес'), 'bad'); return; }
-    const entry = { weightKg: kg, reps, loadMode, ...(nextSide ? { side: nextSide } : {}), ...(warm ? { warmup: true } : {}) };
+    const entry = { weightKg: kg, reps, loadMode, ...(nextSide ? { side: nextSide } : {}), ...(asWarmup ? { warmup: true } : {}) };
     if (isDoubleTap(ex, entry, nowMs)) return;
     tapGuard.current = nowMs;
     lastTapSide.current = nextSide;
@@ -641,7 +650,7 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
     setFlash(id);
     try { navigator.vibrate?.(30); } catch { /* no vibration */ }
     // A warm-up keeps you on this screen (the next one is a short step away); Undo is one tap.
-    if (warm) {
+    if (warm && asWarmup) {
       undoable(L(`Warm-up ${warm.n} of ${warm.of} logged`, `Разминка ${warm.n} из ${warm.of} записана`), (x) => ({ ...x, exercises: x.exercises.map((e) => (e.id !== ex.id ? e : editSet(e, id, null, model))) }));
       return;
     }
@@ -732,11 +741,12 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
         const score = setScore(s.weightKg, s.reps) ?? 0;
         const best = s.type === 'working' && bestBefore > 0 && score > bestBefore + 1e-9 && !sets.slice(0, i).some((o) => (setScore(o.weightKg, o.reps) ?? 0) >= score);
         const tap = effortTapOf(s);
+        const n = setNumber(ex, s.id);
         return (
           <button key={s.id} type="button" onClick={() => setSheet({ set: s.id })} data-testid="set-chip" data-type={s.type}
-            aria-label={L(`Set ${i + 1}: ${setText(s)}. Edit`, `Подход ${i + 1}: ${setText(s)}. Изменить`)}
+            aria-label={n == null ? L(`Warm-up: ${setText(s)}. Edit`, `Разминка: ${setText(s)}. Изменить`) : L(`Set ${n}: ${setText(s)}. Edit`, `Подход ${n}: ${setText(s)}. Изменить`)}
             className={cx('t-num flex min-h-[48px] items-center gap-2 rounded-xl border border-t-line bg-t-surface px-3 text-left', flash === s.id && (best ? 't-flash-good' : 't-flash'), s.type === 'warmup' && 'opacity-60')}>
-            <span className="text-xs font-bold text-t-dim">{i + 1}</span>
+            {n != null && <span className="text-xs font-bold text-t-dim">{n}</span>}
             <span className="font-display text-xl font-bold">{setText(s)}</span>
             {s.type === 'warmup' && <span className="rounded bg-t-line px-1.5 py-0.5 text-[10px] font-bold uppercase" title={L('Warm-up (not counted)', 'Разминочный (не в зачёт)')}>{L('W', 'Р')}</span>}
             {s.type === 'drop' && <span className="rounded bg-t-line px-1.5 py-0.5 text-[10px] font-bold uppercase">{L('Drop', 'Дроп')}</span>}
@@ -806,7 +816,7 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
           {!sets.length && <Button size="lg" variant="ghost" onClick={() => { setSheet(null); onSkip(); }}>{L('Skip this exercise', 'Пропустить упражнение')}</Button>}
         </div>
       </Modal>
-      {editing && <SetSheet s={editing} n={sets.findIndex((x) => x.id === editing.id) + 1} step={step} unit={unit} onClose={() => setSheet(null)} onPatch={(p) => patchSet(editing.id, p)}
+      {editing && <SetSheet s={editing} n={setNumber(ex, editing.id)} step={step} unit={unit} onClose={() => setSheet(null)} onPatch={(p) => patchSet(editing.id, p)}
         onWarmup={() => setEx(ex.id, (e) => toggleWarmup(e, editing.id), true)} onRemove={() => removeSet(editing)} />}
       <EquipmentPicker open={pickEq} onClose={() => setPickEq(false)} locationId={w.locationId} def={def} currentId={ex.equipmentId}
         onPick={(e) => { chooseEq(e); setPickEq(false); }} onNew={() => { setPickEq(false); setNewEq(true); }} onEdit={(e) => { setPickEq(false); setEditEq(e); }} />
@@ -827,7 +837,7 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
     return (
       <>
         {head}
-        <RestScreen w={w} ex={ex} set={lastSet} exName={exName} n={sets.length} reached={progress.reached} hasNext={hasNext}
+        <RestScreen w={w} ex={ex} set={lastSet} exName={exName} n={setNumber(ex, lastSet.id)} reached={progress.reached} hasNext={hasNext}
           offer={offer} onUseOffer={useOffer} onKeepOffer={() => { if (offer) setEx(ex.id, (e) => keepOffer(e, offer), true); }}
           onMore={() => setSheet({ set: lastSet.id })} onChooseNext={onChooseNext}
           onUndoSet={() => { const s = lastSet; removeSet(s); tapGuard.current = 0; setView('set'); setWeight(s.weightKg); setReps(s.reps); }}
@@ -875,7 +885,7 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
                 <dt className="t-label">{L('Today', 'Сегодня')}</dt>
                 <dd className="flex flex-wrap items-baseline gap-x-3">
                   <span className="t-num font-display text-xl font-bold text-t-accent">{target}</span>
-                  {fill.alt && <button type="button" className="min-h-[44px] min-w-[44px] text-xs font-semibold text-t-dim underline" onClick={() => { const alt = fill.alt!.weightKg; setWeight(alt); const r = lastSets[sets.length]?.weightKg === alt ? lastSets[sets.length]?.reps : lastSets.find((x) => x.weightKg === alt)?.reps; if (r != null) setReps(r); }} data-testid="use-last">{L(`use last time's ${num(fill.alt.weightKg)} kg`, `взять прошлые ${num(fill.alt.weightKg)} кг`)}</button>}
+                  {fill.alt && <button type="button" className="min-h-[44px] min-w-[44px] text-xs font-semibold text-t-dim underline" onClick={() => { const alt = fill.alt!.weightKg; setWeight(alt); const r = lastSlot?.weightKg === alt ? lastSlot.reps : lastSets.find((x) => x.weightKg === alt)?.reps; if (r != null) setReps(r); }} data-testid="use-last">{L(`use last time's ${num(fill.alt.weightKg)} kg`, `взять прошлые ${num(fill.alt.weightKg)} кг`)}</button>}
                   <button type="button" className="min-h-[44px] min-w-[44px] text-xs font-semibold text-t-dim underline" onClick={() => setSheet('why')} data-testid="why">{L('Why', 'Почему')}</button>
                 </dd>
               </div>
@@ -893,10 +903,10 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
           {warm ? (
             <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-t-accent" data-testid="warmup-line">
               <span className="rounded bg-t-accent/15 px-1.5 py-0.5 font-bold uppercase">{L(`Warm-up ${warm.n} of ${warm.of}`, `Разминка ${warm.n} из ${warm.of}`)}</span>
-              <span className="min-w-0 break-words text-t-dim">{L(`not counted · then ${num(ex.target?.weightKg ?? 0)} kg`, `не в зачёт · потом ${num(ex.target?.weightKg ?? 0)} кг`)}</span>
-              <button type="button" className="ml-auto min-h-[44px] min-w-[44px] px-1 text-xs font-semibold text-t-dim underline" onClick={() => setSkipWarm(true)} data-testid="skip-warmup">{L('Skip warm-up', 'Без разминки')}</button>
+              <span className="min-w-0 break-words text-t-dim">{asWarmup ? L(`not counted · then ${num(ex.target?.weightKg ?? 0)} kg`, `не в зачёт · потом ${num(ex.target?.weightKg ?? 0)} кг`) : L('at this weight it counts as a working set', 'с этим весом это рабочий подход')}</span>
+              <button type="button" className="ml-auto min-h-[44px] min-w-[44px] px-1 text-xs font-semibold text-t-dim underline" onClick={endWarmups} data-testid="skip-warmup">{warm.n > 1 ? L('Enough — start working sets', 'Хватит — к рабочим подходам') : L('Skip warm-up', 'Без разминки')}</button>
             </p>
-          ) : source && <WeightSource source={source} planKg={ex.target?.weightKg ?? null} weightKg={weight} lastKg={(lastSets[sets.length] ?? lastSets.filter((s) => s.type === 'working').at(-1))?.weightKg ?? null} />}
+          ) : source && <WeightSource source={source} planKg={ex.target?.weightKg ?? null} weightKg={weight} lastKg={(lastSlot ?? lastSets.filter((s) => s.type === 'working').at(-1))?.weightKg ?? null} />}
           <WeightControl value={weight} onChange={setWeight} step={step} onStepClick={() => setSheet('step')} unit={unit} />
           {barLine && <button type="button" onClick={() => setSheet('bar')} className="-mt-1 flex min-h-[44px] w-full items-center text-left text-xs font-semibold text-t-dim underline decoration-dotted" data-testid="bar-line">{barLine}</button>}
           <RepsControl value={reps} onChange={setReps} />
@@ -904,7 +914,7 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
             <TLabel>{L('How did it go? (optional)', 'Как прошёл? (необязательно)')}</TLabel>
             <div className="mt-1"><EffortRow value={tap} onPick={(t) => setTap(tap === t ? null : t)} /></div>
           </div>
-          <TButton variant="primary" className="landscape:max-lg:sticky landscape:max-lg:bottom-0 landscape:max-lg:z-10" onClick={log} data-testid="log-set">{warm ? L(`Log warm-up ${warm.n}`, `Записать разминку ${warm.n}`) : <>{L('Log set', 'Записать подход')}{sets.length ? ` ${sets.length + 1}` : ''}</>}</TButton>
+          <TButton variant="primary" className="landscape:max-lg:sticky landscape:max-lg:bottom-0 landscape:max-lg:z-10" onClick={log} data-testid="log-set">{warm && asWarmup ? L(`Log warm-up ${warm.n}`, `Записать разминку ${warm.n}`) : <>{L('Log set', 'Записать подход')}{nextNumber > 1 ? ` ${nextNumber}` : ''}</>}</TButton>
         </div>
       </div>
       {sheets}
@@ -961,7 +971,7 @@ function WeightSource({ source, planKg, weightKg, lastKg }: { source: 'adjusted'
 }
 
 function RestScreen({ w, ex, set, exName, n, reached, hasNext, onMore, onUndoSet, onAdjust, onNextSet, onNextExercise, onChooseNext, offer, onUseOffer, onKeepOffer }: {
-  w: Workout; ex: WorkoutExercise; set: WorkoutSet; exName: string; n: number; reached: boolean; hasNext: boolean;
+  w: Workout; ex: WorkoutExercise; set: WorkoutSet; exName: string; n: number | null; reached: boolean; hasNext: boolean;
   onMore: () => void; onUndoSet: () => void; onAdjust: (deltaSec: number) => void; onNextSet: () => void; onNextExercise: () => void; onChooseNext: () => void;
   offer: NextSetsOffer | null; onUseOffer: (o: NextSetsOffer) => void; onKeepOffer: () => void;
 }) {
@@ -1006,7 +1016,7 @@ function RestScreen({ w, ex, set, exName, n, reached, hasNext, onMore, onUndoSet
     <div className="flex min-h-0 flex-1 flex-col landscape:max-lg:flex-row" data-testid="rest-screen">
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4">
         <p className="mb-1 max-w-full break-words text-center text-sm font-semibold text-t-dim [text-wrap:balance]">
-          <span className="uppercase">{exName}</span> · {L(`set ${n}`, `подход ${n}`)}: <span className="t-num text-t-text">{setText(set)}</span>
+          <span className="uppercase">{exName}</span> · {n == null ? L('warm-up', 'разминка') : L(`set ${n}`, `подход ${n}`)}: <span className="t-num text-t-text">{setText(set)}</span>
           {effortTapOf(set) && <span className="text-t-text"> · {effortLabel(effortTapOf(set) as EffortTap)}</span>}
           {' '}<button type="button" className="inline-flex min-h-[44px] min-w-[48px] items-center justify-center px-2 align-middle text-xs font-semibold text-t-dim underline" onClick={onMore} data-testid="more">{L('edit', 'изменить')}</button>
           <button type="button" className="inline-flex min-h-[44px] min-w-[48px] items-center justify-center px-2 align-middle text-xs font-semibold text-t-dim underline" onClick={onUndoSet} data-testid="undo-set">{L('undo set', 'отменить подход')}</button>
@@ -1089,13 +1099,13 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
 
 /** Edit one logged set: weight, reps, effort, flags, warm-up tag, note, remove. */
 function SetSheet({ s, n, step, unit, onClose, onPatch, onWarmup, onRemove }: {
-  s: WorkoutSet; n: number; step: number; unit: string; onClose: () => void; onPatch: (p: Partial<WorkoutSet>) => void; onWarmup: () => void; onRemove: () => void;
+  s: WorkoutSet; n: number | null; step: number; unit: string; onClose: () => void; onPatch: (p: Partial<WorkoutSet>) => void; onWarmup: () => void; onRemove: () => void;
 }) {
   const broke = s.technique === 'compromised' || s.technique === 'failed';
   const wrong = s.weightAccuracy === 'too_light' || s.weightAccuracy === 'too_heavy';
   const rirs = [0, 1, 2, 3, 4, 5];
   return (
-    <Modal open onClose={onClose} title={L(`Set ${n}`, `Подход ${n}`)} footer={<Button variant="primary" className="w-full" onClick={onClose}>{L('Done', 'Готово')}</Button>}>
+    <Modal open onClose={onClose} title={n == null ? L('Warm-up', 'Разминка') : L(`Set ${n}`, `Подход ${n}`)} footer={<Button variant="primary" className="w-full" onClick={onClose}>{L('Done', 'Готово')}</Button>}>
       <div className="train space-y-3 rounded-2xl p-3" data-testid="set-sheet">
         <WeightControl value={s.weightKg} onChange={(v) => onPatch({ weightKg: v })} step={step} onStepClick={() => undefined} unit={unit} />
         <RepsControl value={s.reps} onChange={(v) => onPatch({ reps: v })} />

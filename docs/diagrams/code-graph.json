@@ -1393,229 +1393,257 @@
    "exported": false,
    "line": 76
   },
+  "src/domain/liveFlow#slots": {
+   "file": "src/domain/liveFlow",
+   "name": "slots",
+   "kind": "const",
+   "exported": false,
+   "line": 79
+  },
+  "src/domain/liveFlow#lastSameSlot": {
+   "file": "src/domain/liveFlow",
+   "name": "lastSameSlot",
+   "kind": "const",
+   "exported": true,
+   "line": 82
+  },
+  "src/domain/liveFlow#setNumber": {
+   "file": "src/domain/liveFlow",
+   "name": "setNumber",
+   "kind": "function",
+   "exported": true,
+   "line": 85
+  },
+  "src/domain/liveFlow#countsAsWarmup": {
+   "file": "src/domain/liveFlow",
+   "name": "countsAsWarmup",
+   "kind": "function",
+   "exported": true,
+   "line": 96
+  },
   "src/domain/liveFlow#prefillNext": {
    "file": "src/domain/liveFlow",
    "name": "prefillNext",
    "kind": "function",
    "exported": true,
-   "line": 86
+   "line": 110
   },
   "src/domain/liveFlow#lastEntryFor": {
    "file": "src/domain/liveFlow",
    "name": "lastEntryFor",
    "kind": "function",
    "exported": true,
-   "line": 160
+   "line": 184
   },
   "src/domain/liveFlow#isDoubleTap": {
    "file": "src/domain/liveFlow",
    "name": "isDoubleTap",
    "kind": "function",
    "exported": true,
-   "line": 175
+   "line": 199
   },
   "src/domain/liveFlow#logSet": {
    "file": "src/domain/liveFlow",
    "name": "logSet",
    "kind": "function",
    "exported": true,
-   "line": 189
+   "line": 213
   },
   "src/domain/liveFlow#clearOtherRestEnds": {
    "file": "src/domain/liveFlow",
    "name": "clearOtherRestEnds",
    "kind": "function",
    "exported": true,
-   "line": 214
+   "line": 238
   },
   "src/domain/liveFlow#editSet": {
    "file": "src/domain/liveFlow",
    "name": "editSet",
    "kind": "function",
    "exported": true,
-   "line": 225
+   "line": 249
   },
   "src/domain/liveFlow#resyncPrescribed": {
    "file": "src/domain/liveFlow",
    "name": "resyncPrescribed",
    "kind": "function",
    "exported": false,
-   "line": 235
+   "line": 259
   },
   "src/domain/liveFlow#toggleWarmup": {
    "file": "src/domain/liveFlow",
    "name": "toggleWarmup",
    "kind": "function",
    "exported": true,
-   "line": 258
+   "line": 282
   },
   "src/domain/liveFlow#exerciseProgress": {
    "file": "src/domain/liveFlow",
    "name": "exerciseProgress",
    "kind": "function",
    "exported": true,
-   "line": 265
+   "line": 289
   },
   "src/domain/liveFlow#setDelta": {
    "file": "src/domain/liveFlow",
    "name": "setDelta",
    "kind": "function",
    "exported": true,
-   "line": 283
+   "line": 307
   },
   "src/domain/liveFlow#setScore": {
    "file": "src/domain/liveFlow",
    "name": "setScore",
    "kind": "function",
    "exported": true,
-   "line": 298
+   "line": 322
   },
   "src/domain/liveFlow#clockStartMs": {
    "file": "src/domain/liveFlow",
    "name": "clockStartMs",
    "kind": "function",
    "exported": true,
-   "line": 306
+   "line": 330
   },
   "src/domain/liveFlow#lastLogged": {
    "file": "src/domain/liveFlow",
    "name": "lastLogged",
    "kind": "function",
    "exported": true,
-   "line": 318
+   "line": 342
   },
   "src/domain/liveFlow#clampRest": {
    "file": "src/domain/liveFlow",
    "name": "clampRest",
    "kind": "const",
    "exported": true,
-   "line": 328
+   "line": 352
   },
   "src/domain/liveFlow#restTargetFor": {
    "file": "src/domain/liveFlow",
    "name": "restTargetFor",
    "kind": "function",
    "exported": true,
-   "line": 331
+   "line": 355
   },
   "src/domain/liveFlow#restState": {
    "file": "src/domain/liveFlow",
    "name": "restState",
    "kind": "function",
    "exported": true,
-   "line": 346
+   "line": 370
   },
   "src/domain/liveFlow#adjustRest": {
    "file": "src/domain/liveFlow",
    "name": "adjustRest",
    "kind": "function",
    "exported": true,
-   "line": 356
+   "line": 380
   },
   "src/domain/liveFlow#mmss": {
    "file": "src/domain/liveFlow",
    "name": "mmss",
    "kind": "const",
    "exported": true,
-   "line": 360
+   "line": 384
   },
   "src/domain/liveFlow#prescribedFor": {
    "file": "src/domain/liveFlow",
    "name": "prescribedFor",
    "kind": "function",
    "exported": true,
-   "line": 365
+   "line": 389
   },
   "src/domain/liveFlow#withPrescribed": {
    "file": "src/domain/liveFlow",
    "name": "withPrescribed",
    "kind": "function",
    "exported": false,
-   "line": 378
+   "line": 402
   },
   "src/domain/liveFlow#ANCHOR_MAX_RIR": {
    "file": "src/domain/liveFlow",
    "name": "ANCHOR_MAX_RIR",
    "kind": "const",
    "exported": true,
-   "line": 406
+   "line": 430
   },
   "src/domain/liveFlow#ANCHOR_REPS": {
    "file": "src/domain/liveFlow",
    "name": "ANCHOR_REPS",
    "kind": "const",
    "exported": true,
-   "line": 408
+   "line": 432
   },
   "src/domain/liveFlow#anchorRir": {
    "file": "src/domain/liveFlow",
    "name": "anchorRir",
    "kind": "function",
    "exported": true,
-   "line": 411
+   "line": 435
   },
   "src/domain/liveFlow#workingWeightFromSets": {
    "file": "src/domain/liveFlow",
    "name": "workingWeightFromSets",
    "kind": "function",
    "exported": true,
-   "line": 427
+   "line": 451
   },
   "src/domain/liveFlow#offerKey": {
    "file": "src/domain/liveFlow",
    "name": "offerKey",
    "kind": "const",
    "exported": false,
-   "line": 448
+   "line": 472
   },
   "src/domain/liveFlow#nextSetsOffer": {
    "file": "src/domain/liveFlow",
    "name": "nextSetsOffer",
    "kind": "function",
    "exported": true,
-   "line": 455
+   "line": 479
   },
   "src/domain/liveFlow#keepOffer": {
    "file": "src/domain/liveFlow",
    "name": "keepOffer",
    "kind": "function",
    "exported": true,
-   "line": 503
+   "line": 527
   },
   "src/domain/liveFlow#applyOffer": {
    "file": "src/domain/liveFlow",
    "name": "applyOffer",
    "kind": "function",
    "exported": true,
-   "line": 510
+   "line": 534
   },
   "src/domain/liveFlow#weightSource": {
    "file": "src/domain/liveFlow",
    "name": "weightSource",
    "kind": "function",
    "exported": true,
-   "line": 527
+   "line": 551
   },
   "src/domain/liveFlow#targetText": {
    "file": "src/domain/liveFlow",
    "name": "targetText",
    "kind": "function",
    "exported": true,
-   "line": 551
+   "line": 575
   },
   "src/domain/liveFlow#canContinue": {
    "file": "src/domain/liveFlow",
    "name": "canContinue",
    "kind": "function",
    "exported": true,
-   "line": 566
+   "line": 590
   },
   "src/domain/liveFlow#continueWorkout": {
    "file": "src/domain/liveFlow",
    "name": "continueWorkout",
    "kind": "function",
    "exported": true,
-   "line": 571
+   "line": 595
   },
   "src/domain/mappingUncertainty#isUncertainMapping": {
    "file": "src/domain/mappingUncertainty",
@@ -2422,33 +2450,47 @@
    "exported": false,
    "line": 509
   },
+  "src/domain/prescription#WARMUP_DECLINES": {
+   "file": "src/domain/prescription",
+   "name": "WARMUP_DECLINES",
+   "kind": "const",
+   "exported": true,
+   "line": 530
+  },
+  "src/domain/prescription#warmupsDeclined": {
+   "file": "src/domain/prescription",
+   "name": "warmupsDeclined",
+   "kind": "function",
+   "exported": true,
+   "line": 536
+  },
   "src/domain/prescription#planWarmups": {
    "file": "src/domain/prescription",
    "name": "planWarmups",
    "kind": "function",
    "exported": false,
-   "line": 534
+   "line": 547
   },
   "src/domain/prescription#adaptRemaining": {
    "file": "src/domain/prescription",
    "name": "adaptRemaining",
    "kind": "function",
    "exported": true,
-   "line": 642
+   "line": 654
   },
   "src/domain/prescription#WARMUP_RIR": {
    "file": "src/domain/prescription",
    "name": "WARMUP_RIR",
    "kind": "const",
    "exported": false,
-   "line": 736
+   "line": 748
   },
   "src/domain/prescription#toSetPrescription": {
    "file": "src/domain/prescription",
    "name": "toSetPrescription",
    "kind": "function",
    "exported": true,
-   "line": 739
+   "line": 751
   },
   "src/domain/progression#FREE_KINDS": {
    "file": "src/domain/progression",
@@ -2651,14 +2693,14 @@
    "name": "loadMapNote",
    "kind": "function",
    "exported": true,
-   "line": 816
+   "line": 830
   },
   "src/domain/progression#adviceLabel": {
    "file": "src/domain/progression",
    "name": "adviceLabel",
    "kind": "function",
    "exported": true,
-   "line": 827
+   "line": 841
   },
   "src/domain/quality#assessSet": {
    "file": "src/domain/quality",
@@ -6277,63 +6319,63 @@
    "name": "RestPill",
    "kind": "function",
    "exported": false,
-   "line": 916
+   "line": 926
   },
   "src/ui/pages/Train#WeightSource": {
    "file": "src/ui/pages/Train",
    "name": "WeightSource",
    "kind": "function",
    "exported": false,
-   "line": 947
+   "line": 957
   },
   "src/ui/pages/Train#RestScreen": {
    "file": "src/ui/pages/Train",
    "name": "RestScreen",
    "kind": "function",
    "exported": false,
-   "line": 963
+   "line": 973
   },
   "src/ui/pages/Train#AngleSheet": {
    "file": "src/ui/pages/Train",
    "name": "AngleSheet",
    "kind": "function",
    "exported": false,
-   "line": 1066
+   "line": 1076
   },
   "src/ui/pages/Train#Toggle": {
    "file": "src/ui/pages/Train",
    "name": "Toggle",
    "kind": "function",
    "exported": false,
-   "line": 1086
+   "line": 1096
   },
   "src/ui/pages/Train#SetSheet": {
    "file": "src/ui/pages/Train",
    "name": "SetSheet",
    "kind": "function",
    "exported": false,
-   "line": 1091
+   "line": 1101
   },
   "src/ui/pages/Train#painArea": {
    "file": "src/ui/pages/Train",
    "name": "painArea",
    "kind": "const",
    "exported": false,
-   "line": 1142
+   "line": 1152
   },
   "src/ui/pages/Train#WhySheet": {
    "file": "src/ui/pages/Train",
    "name": "WhySheet",
    "kind": "function",
    "exported": false,
-   "line": 1145
+   "line": 1155
   },
   "src/ui/pages/Train#Overview": {
    "file": "src/ui/pages/Train",
    "name": "Overview",
    "kind": "function",
    "exported": false,
-   "line": 1170
+   "line": 1180
   },
   "src/ui/pages/WorkoutCheck#kg": {
    "file": "src/ui/pages/WorkoutCheck",
@@ -9364,6 +9406,10 @@
    "to": "src/ui/pages/History#SessionCard"
   },
   {
+   "from": "src/domain/liveFlow#countsAsWarmup",
+   "to": "src/ui/pages/Train#ExerciseScreens"
+  },
+  {
    "from": "src/domain/liveFlow#editSet",
    "to": "src/ui/pages/Train#ExerciseScreens"
   },
@@ -9440,6 +9486,10 @@
    "to": "src/ui/pages/Train#pickCurrent"
   },
   {
+   "from": "src/domain/liveFlow#lastSameSlot",
+   "to": "src/ui/pages/Train#ExerciseScreens"
+  },
+  {
    "from": "src/domain/liveFlow#logSet",
    "to": "src/ui/pages/Train#ExerciseScreens"
   },
@@ -9505,6 +9555,14 @@
   },
   {
    "from": "src/domain/liveFlow#performed",
+   "to": "src/domain/liveFlow#setNumber"
+  },
+  {
+   "from": "src/domain/liveFlow#performed",
+   "to": "src/domain/liveFlow#slots"
+  },
+  {
+   "from": "src/domain/liveFlow#performed",
    "to": "src/domain/liveFlow#weightSource"
   },
   {
@@ -9552,8 +9610,20 @@
    "to": "src/ui/pages/Train#ExerciseScreens"
   },
   {
+   "from": "src/domain/liveFlow#setNumber",
+   "to": "src/ui/pages/Train#ExerciseScreens"
+  },
+  {
    "from": "src/domain/liveFlow#setScore",
    "to": "src/ui/pages/Train#ExerciseScreens"
+  },
+  {
+   "from": "src/domain/liveFlow#slots",
+   "to": "src/domain/liveFlow#lastSameSlot"
+  },
+  {
+   "from": "src/domain/liveFlow#slots",
+   "to": "src/domain/liveFlow#prefillNext"
   },
   {
    "from": "src/domain/liveFlow#targetReps",
@@ -10452,6 +10522,14 @@
    "to": "src/domain/prescription#toSetPrescription"
   },
   {
+   "from": "src/domain/prescription#WARMUP_DECLINES",
+   "to": "src/domain/prescription#planWarmups"
+  },
+  {
+   "from": "src/domain/prescription#WARMUP_DECLINES",
+   "to": "src/domain/prescription#warmupsDeclined"
+  },
+  {
    "from": "src/domain/prescription#WARMUP_RIR",
    "to": "src/domain/prescription#toSetPrescription"
   },
@@ -10542,6 +10620,10 @@
   {
    "from": "src/domain/prescription#snapLoad",
    "to": "src/domain/prescription#prescribe"
+  },
+  {
+   "from": "src/domain/prescription#warmupsDeclined",
+   "to": "src/domain/prescription#planWarmups"
   },
   {
    "from": "src/domain/progression#ADVICE_LABEL",

@@ -685,7 +685,7 @@ function ExerciseCard({ index, w, ex, update, onComplete, undoable, onChange }: 
         <div className="mx-4 mt-1 sm:mx-5">
           <Why label={L('Suggestion & warm-up', 'Рекомендация и разминка')}>
             {target && <p>{target.reason}</p>}
-            <p>{L('Warm-up:', 'Разминка:')} {wu.sets.length ? wu.sets.map((s) => `${s.weight != null ? `${fmt(s.weight, 2)} ${KG()}` : L('BW', 'св. вес')} × ${s.reps}`).join(' → ') : L('none', 'нет')} — {wu.reason}</p>
+            <p>{L('Warm-up:', 'Разминка:')} {wu.sets.length ? wu.sets.map((s) => `${s.weight ? `${fmt(s.weight, 2)} ${KG()}` : L('BW', 'св. вес')} × ${s.reps}`).join(' → ') : L('none', 'нет')} — {wu.reason}</p>
             {wu.sets.length > 0 && !ex.sets.some((s) => s.type === 'warmup') && <Button size="sm" className="mt-1" onClick={addWarmups}>{L('Add these warm-up sets', 'Добавить эти разминочные подходы')}</Button>}
           </Why>
         </div>

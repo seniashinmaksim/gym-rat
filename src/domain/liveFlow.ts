@@ -75,6 +75,30 @@ export interface Prefill {
 const performed = (e: WorkoutExercise | null | undefined) => (e ? e.sets.filter((s) => !s.planned) : []);
 const targetReps = (t: ExerciseTarget | null | undefined, k: number) => (t && t.reps.length ? t.reps[Math.min(k, t.reps.length - 1)].min : null);
 
+/** Sets that follow each other in place: everything performed except the warm-ups the owner logged as such. */
+const slots = (e: WorkoutExercise | null | undefined) => performed(e).filter((s) => s.type !== 'warmup' || s.typeSource === 'auto');
+
+/** Last time's set in the place of the set about to be logged (warm-ups never shift the place). */
+export const lastSameSlot = (ex: WorkoutExercise, last: WorkoutExercise | null): WorkoutSet | null => slots(last)[slots(ex).length] ?? null;
+
+/** The number shown for a set: warm-ups have none (null). `setId: null` = the set about to be logged. */
+export function setNumber(ex: WorkoutExercise, setId: string | null): number | null {
+  const work = performed(ex).filter((s) => s.type !== 'warmup');
+  if (setId == null) return work.length + 1;
+  const i = work.findIndex((s) => s.id === setId);
+  return i < 0 ? null : i + 1;
+}
+
+/**
+ * While warm-ups are offered: is a set at this load one of them? Harder than the last planned warm-up = a working set
+ * (owner 2026-12-30) — heavier, or with less help on an assisted machine.
+ */
+export function countsAsWarmup(warmups: { weightKg: number; reps: number }[], weightKg: number | null, loadMode: LoadMode): boolean {
+  const top = warmups[warmups.length - 1]?.weightKg;
+  if (top == null) return false;
+  return weightKg == null || (loadMode === 'assisted' ? weightKg >= top : weightKg <= top);
+}
+
 /**
  * Values offered for the next set of `ex`.
  * Weight: the same set number last time while the session repeats last time's weights so far (so a
@@ -83,7 +107,7 @@ const targetReps = (t: ExerciseTarget | null | undefined, k: number) => (t && t.
  * is offered with last time's weight as the alternative.
  * Reps: last time's reps for that set at that weight; else the plan's lower bound; else the previous set's reps.
  */
-export function prefillNext(ex: WorkoutExercise, last: WorkoutExercise | null, target: ExerciseTarget | null | undefined = ex.target, skipWarmup = false): Prefill {
+export function prefillNext(ex: WorkoutExercise, last: WorkoutExercise | null, target: ExerciseTarget | null | undefined = ex.target, skipWarmup = !!ex.warmupsEnded): Prefill {
   const all = performed(ex);
   // Warm-ups first (owner 2026-11-27): before the first working set, the target's warm-ups are offered one by one.
   const wu = target?.warmups ?? [];
@@ -93,8 +117,8 @@ export function prefillNext(ex: WorkoutExercise, last: WorkoutExercise | null, t
     return { weightKg: x.weightKg, reps: x.reps, from: 'plan', alt: null, warmup: { n: warmDone + 1, of: wu.length } };
   }
   // Warm-ups never decide what the working sets follow.
-  const done = all.filter((s) => s.type !== 'warmup' || s.typeSource === 'auto');
-  const prev = performed(last).filter((s) => s.type !== 'warmup' || s.typeSource === 'auto');
+  const done = slots(ex);
+  const prev = slots(last);
   const n = done.length;
   const follows = n > 0 && done.every((s, i) => prev[i] && prev[i].weightKg === s.weightKg);
   let weight: number | null = null;
@@ -279,12 +303,12 @@ export interface SetDelta {
   kg: number | null;
 }
 
-/** The i-th performed set compared with the i-th performed set of the same exercise last time. null = nothing to compare. */
+/** The i-th WORKING set compared with the i-th working set of the same exercise last time (warm-ups are left out on both sides). null = nothing to compare. */
 export function setDelta(ex: WorkoutExercise, setId: string, last: WorkoutExercise | null): SetDelta | null {
-  const done = performed(ex);
+  const done = performed(ex).filter((s) => s.type !== 'warmup');
   const i = done.findIndex((s) => s.id === setId);
   const cur = done[i];
-  const ref = performed(last)[i];
+  const ref = performed(last).filter((s) => s.type !== 'warmup')[i];
   if (!cur || !ref || cur.reps == null || ref.reps == null || cur.weightKg == null || ref.weightKg == null) return last && cur ? { kind: 'new', reps: null, kg: null } : null;
   if (cur.weightKg !== ref.weightKg) {
     const kg = Math.round((cur.weightKg - ref.weightKg) * 100) / 100;
