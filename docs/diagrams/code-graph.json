@@ -6319,63 +6319,63 @@
    "name": "RestPill",
    "kind": "function",
    "exported": false,
-   "line": 926
+   "line": 927
   },
   "src/ui/pages/Train#WeightSource": {
    "file": "src/ui/pages/Train",
    "name": "WeightSource",
    "kind": "function",
    "exported": false,
-   "line": 957
+   "line": 958
   },
   "src/ui/pages/Train#RestScreen": {
    "file": "src/ui/pages/Train",
    "name": "RestScreen",
    "kind": "function",
    "exported": false,
-   "line": 973
+   "line": 974
   },
   "src/ui/pages/Train#AngleSheet": {
    "file": "src/ui/pages/Train",
    "name": "AngleSheet",
    "kind": "function",
    "exported": false,
-   "line": 1076
+   "line": 1077
   },
   "src/ui/pages/Train#Toggle": {
    "file": "src/ui/pages/Train",
    "name": "Toggle",
    "kind": "function",
    "exported": false,
-   "line": 1096
+   "line": 1097
   },
   "src/ui/pages/Train#SetSheet": {
    "file": "src/ui/pages/Train",
    "name": "SetSheet",
    "kind": "function",
    "exported": false,
-   "line": 1101
+   "line": 1102
   },
   "src/ui/pages/Train#painArea": {
    "file": "src/ui/pages/Train",
    "name": "painArea",
    "kind": "const",
    "exported": false,
-   "line": 1152
+   "line": 1153
   },
   "src/ui/pages/Train#WhySheet": {
    "file": "src/ui/pages/Train",
    "name": "WhySheet",
    "kind": "function",
    "exported": false,
-   "line": 1155
+   "line": 1156
   },
   "src/ui/pages/Train#Overview": {
    "file": "src/ui/pages/Train",
    "name": "Overview",
    "kind": "function",
    "exported": false,
-   "line": 1180
+   "line": 1181
   },
   "src/ui/pages/WorkoutCheck#kg": {
    "file": "src/ui/pages/WorkoutCheck",

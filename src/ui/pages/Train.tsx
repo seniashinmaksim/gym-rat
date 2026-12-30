@@ -638,7 +638,7 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
     tapGuard.current = nowMs;
     lastTapSide.current = nextSide;
     const id = uid('s');
-    const answer = tap;
+    const answer = asWarmup ? null : tap;
     const logOne = (e: WorkoutExercise) => {
       const logged = logSet(e, entry, nowMs, id, model);
       const s = logged.sets.find((x) => x.id === id);
@@ -910,10 +910,11 @@ function ExerciseScreens({ w, ex, view, setView, position, exName, setEx, update
           <WeightControl value={weight} onChange={setWeight} step={step} onStepClick={() => setSheet('step')} unit={unit} />
           {barLine && <button type="button" onClick={() => setSheet('bar')} className="-mt-1 flex min-h-[44px] w-full items-center text-left text-xs font-semibold text-t-dim underline decoration-dotted" data-testid="bar-line">{barLine}</button>}
           <RepsControl value={reps} onChange={setReps} />
-          <div data-testid="effort-entry">
+          {/* A warm-up is not rated: the room goes to "Last time" and "Today". */}
+          {!asWarmup && <div data-testid="effort-entry">
             <TLabel>{L('How did it go? (optional)', 'Как прошёл? (необязательно)')}</TLabel>
             <div className="mt-1"><EffortRow value={tap} onPick={(t) => setTap(tap === t ? null : t)} /></div>
-          </div>
+          </div>}
           <TButton variant="primary" className="landscape:max-lg:sticky landscape:max-lg:bottom-0 landscape:max-lg:z-10" onClick={log} data-testid="log-set">{warm && asWarmup ? L(`Log warm-up ${warm.n}`, `Записать разминку ${warm.n}`) : <>{L('Log set', 'Записать подход')}{nextNumber > 1 ? ` ${nextNumber}` : ''}</>}</TButton>
         </div>
       </div>

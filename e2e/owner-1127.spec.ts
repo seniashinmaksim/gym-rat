@@ -60,6 +60,7 @@ test('owner 2026-11-27: bars, warm-ups, undo, Smith switch, bench angle', async 
   await expect(warm).toContainText(/Warm-up 2 of \d/);
   // Owner 2026-12-30: "Enough" stops the warm-ups midway, keeps the one done, and is remembered after leaving the exercise.
   await expect(page.getByTestId('skip-warmup')).toHaveText('Enough — start working sets');
+  await expect(page.getByTestId('effort-entry')).toHaveCount(0); // a warm-up is not rated
   await shot(page, 'squat-warmup-enough');
   await page.getByTestId('skip-warmup').click();
   await expect(warm).toHaveCount(0);
