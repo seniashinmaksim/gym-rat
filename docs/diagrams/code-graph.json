@@ -2154,175 +2154,189 @@
    "name": "PLANNER_ENGINE",
    "kind": "const",
    "exported": true,
-   "line": 34
+   "line": 35
   },
   "src/domain/planner#MAX_SETS": {
    "file": "src/domain/planner",
    "name": "MAX_SETS",
    "kind": "const",
    "exported": false,
-   "line": 35
+   "line": 36
   },
   "src/domain/planner#MIN_OPEN": {
    "file": "src/domain/planner",
    "name": "MIN_OPEN",
    "kind": "const",
    "exported": true,
-   "line": 37
+   "line": 38
   },
   "src/domain/planner#MIN_ITEM_SETS": {
    "file": "src/domain/planner",
    "name": "MIN_ITEM_SETS",
    "kind": "const",
    "exported": true,
-   "line": 39
+   "line": 40
+  },
+  "src/domain/planner#LAG": {
+   "file": "src/domain/planner",
+   "name": "LAG",
+   "kind": "const",
+   "exported": true,
+   "line": 42
   },
   "src/domain/planner#allocateSets": {
    "file": "src/domain/planner",
    "name": "allocateSets",
    "kind": "function",
    "exported": true,
-   "line": 47
+   "line": 50
   },
   "src/domain/planner#med": {
    "file": "src/domain/planner",
    "name": "med",
    "kind": "const",
    "exported": false,
-   "line": 93
+   "line": 96
   },
   "src/domain/planner#performed": {
    "file": "src/domain/planner",
    "name": "performed",
    "kind": "const",
    "exported": false,
-   "line": 100
+   "line": 103
   },
   "src/domain/planner#buildLibrary": {
    "file": "src/domain/planner",
    "name": "buildLibrary",
    "kind": "function",
    "exported": true,
-   "line": 102
+   "line": 105
   },
   "src/domain/planner#sessionPatterns": {
    "file": "src/domain/planner",
    "name": "sessionPatterns",
    "kind": "function",
    "exported": true,
-   "line": 139
+   "line": 142
   },
   "src/domain/planner#planPreferences": {
    "file": "src/domain/planner",
    "name": "planPreferences",
    "kind": "function",
    "exported": true,
-   "line": 165
+   "line": 168
   },
   "src/domain/planner#WORKOUT_SETS_RANGE": {
    "file": "src/domain/planner",
    "name": "WORKOUT_SETS_RANGE",
    "kind": "const",
    "exported": true,
-   "line": 253
+   "line": 258
   },
   "src/domain/planner#workoutSize": {
    "file": "src/domain/planner",
    "name": "workoutSize",
    "kind": "function",
    "exported": true,
-   "line": 260
+   "line": 265
   },
   "src/domain/planner#usualWorkoutSets": {
    "file": "src/domain/planner",
    "name": "usualWorkoutSets",
    "kind": "function",
    "exported": true,
-   "line": 266
+   "line": 271
+  },
+  "src/domain/planner#sizeReach": {
+   "file": "src/domain/planner",
+   "name": "sizeReach",
+   "kind": "function",
+   "exported": true,
+   "line": 284
   },
   "src/domain/planner#setsDoneToday": {
    "file": "src/domain/planner",
    "name": "setsDoneToday",
    "kind": "const",
    "exported": true,
-   "line": 273
+   "line": 309
   },
   "src/domain/planner#fitsToday": {
    "file": "src/domain/planner",
    "name": "fitsToday",
    "kind": "function",
    "exported": true,
-   "line": 280
+   "line": 316
   },
   "src/domain/planner#generateWorkout": {
    "file": "src/domain/planner",
    "name": "generateWorkout",
    "kind": "function",
    "exported": true,
-   "line": 303
+   "line": 339
   },
   "src/domain/planner#fmt": {
    "file": "src/domain/planner",
    "name": "fmt",
    "kind": "const",
    "exported": false,
-   "line": 598
+   "line": 671
   },
   "src/domain/planner#planSnapshot": {
    "file": "src/domain/planner",
    "name": "planSnapshot",
    "kind": "function",
    "exported": true,
-   "line": 603
+   "line": 676
   },
   "src/domain/planner#targetFromPrescription": {
    "file": "src/domain/planner",
    "name": "targetFromPrescription",
    "kind": "function",
    "exported": true,
-   "line": 616
+   "line": 689
   },
   "src/domain/planner#workoutFromPlan": {
    "file": "src/domain/planner",
    "name": "workoutFromPlan",
    "kind": "function",
    "exported": true,
-   "line": 630
+   "line": 703
   },
   "src/domain/planner#replanPending": {
    "file": "src/domain/planner",
    "name": "replanPending",
    "kind": "function",
    "exported": true,
-   "line": 664
+   "line": 737
   },
   "src/domain/planner#untouchedPlanned": {
    "file": "src/domain/planner",
    "name": "untouchedPlanned",
    "kind": "function",
    "exported": true,
-   "line": 699
+   "line": 773
   },
   "src/domain/planner#applyPendingUpdate": {
    "file": "src/domain/planner",
    "name": "applyPendingUpdate",
    "kind": "function",
    "exported": true,
-   "line": 709
+   "line": 783
   },
   "src/domain/planner#replacementOptions": {
    "file": "src/domain/planner",
    "name": "replacementOptions",
    "kind": "function",
    "exported": true,
-   "line": 736
+   "line": 810
   },
   "src/domain/planner#planAdherence": {
    "file": "src/domain/planner",
    "name": "planAdherence",
    "kind": "function",
    "exported": true,
-   "line": 774
+   "line": 848
   },
   "src/domain/preload#PRELOAD_MIN_SETS": {
    "file": "src/domain/preload",
@@ -2883,6 +2897,55 @@
    "kind": "function",
    "exported": true,
    "line": 258
+  },
+  "src/domain/reach#PLAN_EFFICIENCY": {
+   "file": "src/domain/reach",
+   "name": "PLAN_EFFICIENCY",
+   "kind": "const",
+   "exported": true,
+   "line": 25
+  },
+  "src/domain/reach#targetReach": {
+   "file": "src/domain/reach",
+   "name": "targetReach",
+   "kind": "function",
+   "exported": true,
+   "line": 28
+  },
+  "src/domain/reach#REACH_ENOUGH": {
+   "file": "src/domain/reach",
+   "name": "REACH_ENOUGH",
+   "kind": "const",
+   "exported": true,
+   "line": 47
+  },
+  "src/domain/reach#REACH_GAIN": {
+   "file": "src/domain/reach",
+   "name": "REACH_GAIN",
+   "kind": "const",
+   "exported": true,
+   "line": 49
+  },
+  "src/domain/reach#SIZE_STEP": {
+   "file": "src/domain/reach",
+   "name": "SIZE_STEP",
+   "kind": "const",
+   "exported": true,
+   "line": 51
+  },
+  "src/domain/reach#SIZE_OFFER_MAX": {
+   "file": "src/domain/reach",
+   "name": "SIZE_OFFER_MAX",
+   "kind": "const",
+   "exported": true,
+   "line": 53
+  },
+  "src/domain/reach#WORKOUTS_OFFER_MAX": {
+   "file": "src/domain/reach",
+   "name": "WORKOUTS_OFFER_MAX",
+   "kind": "const",
+   "exported": true,
+   "line": 55
   },
   "src/domain/readiness#LEVEL_LABEL": {
    "file": "src/domain/readiness",
@@ -4375,26 +4438,33 @@
    "exported": false,
    "line": 27
   },
+  "src/ui/components/NextWorkout#pct": {
+   "file": "src/ui/components/NextWorkout",
+   "name": "pct",
+   "kind": "const",
+   "exported": false,
+   "line": 36
+  },
   "src/ui/components/NextWorkout#NO_OPTIONS": {
    "file": "src/ui/components/NextWorkout",
    "name": "NO_OPTIONS",
    "kind": "const",
    "exported": false,
-   "line": 35
+   "line": 38
   },
   "src/ui/components/NextWorkout#NextWorkoutCard": {
    "file": "src/ui/components/NextWorkout",
    "name": "NextWorkoutCard",
    "kind": "function",
    "exported": true,
-   "line": 37
+   "line": 40
   },
   "src/ui/components/NextWorkout#ItemRow": {
    "file": "src/ui/components/NextWorkout",
    "name": "ItemRow",
    "kind": "function",
    "exported": false,
-   "line": 217
+   "line": 239
   },
   "src/ui/components/Optimality#TONE": {
    "file": "src/ui/components/Optimality",
@@ -4765,7 +4835,7 @@
    "name": "confirmAction",
    "kind": "function",
    "exported": true,
-   "line": 414
+   "line": 423
   },
   "src/ui/hooks#useAnalysis": {
    "file": "src/ui/hooks",
@@ -8084,6 +8154,10 @@
   },
   {
    "from": "src/domain/dates#diffDays",
+   "to": "src/domain/planner#sizeReach"
+  },
+  {
+   "from": "src/domain/dates#diffDays",
    "to": "src/domain/planner#usualWorkoutSets"
   },
   {
@@ -10471,6 +10545,10 @@
    "to": "src/domain/workoutCheck#workoutCheck"
   },
   {
+   "from": "src/domain/planner#LAG",
+   "to": "src/domain/planner#generateWorkout"
+  },
+  {
    "from": "src/domain/planner#MAX_SETS",
    "to": "src/domain/planner#generateWorkout"
   },
@@ -10560,6 +10638,10 @@
   },
   {
    "from": "src/domain/planner#performed",
+   "to": "src/domain/planner#sizeReach"
+  },
+  {
+   "from": "src/domain/planner#performed",
    "to": "src/domain/planner#usualWorkoutSets"
   },
   {
@@ -10601,6 +10683,10 @@
   {
    "from": "src/domain/planner#setsDoneToday",
    "to": "src/domain/planner#generateWorkout"
+  },
+  {
+   "from": "src/domain/planner#sizeReach",
+   "to": "src/ui/components/NextWorkout#NextWorkoutCard"
   },
   {
    "from": "src/domain/planner#targetFromPrescription",
@@ -11403,6 +11489,34 @@
    "to": "src/domain/volume#computeVolume"
   },
   {
+   "from": "src/domain/reach#PLAN_EFFICIENCY",
+   "to": "src/domain/reach#targetReach"
+  },
+  {
+   "from": "src/domain/reach#REACH_ENOUGH",
+   "to": "src/domain/planner#sizeReach"
+  },
+  {
+   "from": "src/domain/reach#REACH_GAIN",
+   "to": "src/domain/planner#sizeReach"
+  },
+  {
+   "from": "src/domain/reach#SIZE_OFFER_MAX",
+   "to": "src/domain/planner#sizeReach"
+  },
+  {
+   "from": "src/domain/reach#SIZE_STEP",
+   "to": "src/domain/planner#sizeReach"
+  },
+  {
+   "from": "src/domain/reach#WORKOUTS_OFFER_MAX",
+   "to": "src/domain/planner#sizeReach"
+  },
+  {
+   "from": "src/domain/reach#targetReach",
+   "to": "src/domain/planner#sizeReach"
+  },
+  {
    "from": "src/domain/readiness#GAP_LABEL",
    "to": "src/domain/readiness#readinessReport"
   },
@@ -11689,6 +11803,10 @@
   {
    "from": "src/domain/registry#resolveCoefficients",
    "to": "src/domain/planner#replanPending"
+  },
+  {
+   "from": "src/domain/registry#resolveCoefficients",
+   "to": "src/domain/planner#sizeReach"
   },
   {
    "from": "src/domain/registry#resolveCoefficients",
@@ -12049,6 +12167,10 @@
   {
    "from": "src/domain/sequence#forwardChecks",
    "to": "src/domain/optimality#optimality"
+  },
+  {
+   "from": "src/domain/sequence#forwardChecks",
+   "to": "src/domain/planner#generateWorkout"
   },
   {
    "from": "src/domain/sequence#forwardChecks",
@@ -14468,6 +14590,10 @@
   },
   {
    "from": "src/i18n/index#num",
+   "to": "src/ui/components/NextWorkout#NextWorkoutCard"
+  },
+  {
+   "from": "src/i18n/index#num",
    "to": "src/ui/components/ui#VolumeBar"
   },
   {
@@ -15845,6 +15971,10 @@
   {
    "from": "src/ui/components/NextWorkout#REASONS",
    "to": "src/ui/components/NextWorkout#ItemRow"
+  },
+  {
+   "from": "src/ui/components/NextWorkout#pct",
+   "to": "src/ui/components/NextWorkout#NextWorkoutCard"
   },
   {
    "from": "src/ui/components/NextWorkout#restText",

@@ -375,12 +375,21 @@ export function undoToast(msg: string, undo: () => unknown) {
 }
 export function Toaster() {
   const [items, setItems] = useState<ToastItem[]>([]);
+  // The time on screen starts once the toast is DRAWN: after a save the screen may first recalculate, and a timer started
+  // at the tap could end before the message (and its Undo) was ever visible.
+  const timed = useRef(new Set<number>());
+  useEffect(() => {
+    for (const t of items) {
+      if (timed.current.has(t.id)) continue;
+      timed.current.add(t.id);
+      requestAnimationFrame(() => setTimeout(() => { timed.current.delete(t.id); setItems((x) => x.filter((i) => i.id !== t.id)); }, t.undo ? 7000 : 3200));
+    }
+  }, [items]);
   useEffect(() => {
     toastFn = (t) => {
       const id = Date.now() + Math.random();
       // A new undo toast replaces an older one (only the latest action can be undone from here).
       setItems((x) => [...(t.undo ? x.filter((i) => !i.undo) : x), { id, ...t }].slice(-3));
-      setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), t.undo ? 7000 : 3200);
     };
     return () => {
       toastFn = null;

@@ -452,6 +452,13 @@ Rules specific to these movements:
 - Weekly reports, snapshots, the owner's level and the learning phase stay on calendar weeks. 7 days, 2.5 sets and half a session are the app's choices, not research numbers.
 - Tests: `tests/pace.test.ts` (hand-computed), `e2e/set-levels.spec.ts`; old → new and the simulation: docs/FORMULA_DEPENDENCY_MAP.md §15.
 
+## V. Workout size, lagging muscles, no self-made warnings (owner 2026-12-30)
+
+- **What the size covers** (`reach.ts`, `planner.sizeReach`, rule `workout_size`): the plan card says which share of the weekly targets the owner's size × usual workouts a week covers with their own exercises of the last 8 weeks, what 5 more sets would cover (offered up to 30; **Use n sets** with Undo) and what one more workout a week would cover. Needs 2 full weeks. An estimate (hand-out of the week's sets × 0.92, the ratio measured on simulated plans), shown in steps of 5 %. It never changes the size, a target or a plan by itself.
+- **Lagging muscle → its direct exercise** (`LAG` 0.2): when a muscle got ≥ 20 % less of its own target in the last 2 full weeks than the main muscle of the usual exercise, the planner takes the familiar exercise that trains it more directly (lats behind the upper back → pulldown, not the row again). Only exercises done in the last 8 weeks and not avoided. Before, familiarity alone decided: lats stopped at 6.8 of 9 at every size.
+- **The plan runs the "move it" check BEFORE planning** (`setsWithoutLimit`): fewer sets, else another exercise, else the muscle waits for the next workout (named under "Not today"). A count kept low is stored as `generated.items[].maxSets` (optional) and the live re-check does not raise it. Exercises the owner moved or picked are never touched.
+- Tests: `tests/reach.test.ts`; before / after over 12 simulated rhythms: docs/FORMULA_DEPENDENCY_MAP.md §16.
+
 ## Developer notes
 
 ### Architecture
@@ -482,7 +489,7 @@ src/
     perception.ts  effort from the numbers, automatic warm-ups, perception bias   preload.ts  session-order context
     liveFlow.ts    training-mode logic (prefill, log, effort tap, rest)       weights.ts  any weight, step chooser
     workoutCheck.ts  step-by-step numbers of one workout      weekPlan.ts  usual days, window of a planned session
-    pace.ts        sliding 7-day window, daily pace, what is due today
+    pace.ts        sliding 7-day window, daily pace, what is due today      reach.ts  what the workout size covers
     sequence.ts    forward checks across sessions, moves, position on the new day
     (scripts/formula-graph.mjs, formula-map.mjs: dev-only dependency map — docs/FORMULA_DEPENDENCY_MAP.md)
     optimality.ts  Part 9 fit score 0–100 for the next-exercise suggestions (reuses the choice findings + forward checks)

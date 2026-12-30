@@ -259,6 +259,8 @@ export interface GeneratedPlanSnapshot {
     weightKg: number | null;
     repsMin: number;
     repsMax: number;
+    /** Set count kept low on purpose, so the muscle is recovered by the next usual session (optional, 2026-12-30). */
+    maxSets?: number;
   }[];
 }
 

@@ -12,7 +12,8 @@
  * started from what was ACTUALLY done (any order). Nothing here writes data; the UI stores the snapshot
  * (`Workout.generated`) separately from what is performed.
  */
-import { activeMoves } from './sequence';
+import { activeMoves, forwardChecks } from './sequence';
+import { REACH_ENOUGH, REACH_GAIN, SIZE_OFFER_MAX, SIZE_STEP, WORKOUTS_OFFER_MAX, targetReach } from './reach';
 import type { AppData } from './appdata';
 import { diffDays, localNowParts } from './dates';
 import { L, num, ruPlural } from '../i18n/core';
@@ -37,6 +38,8 @@ const MAX_SETS = { isolation: 4, compound: 5 } as const;
 export const MIN_OPEN = 1.5;
 /** Fewest working sets for a planned exercise (one set alone is rarely worth the setup). */
 export const MIN_ITEM_SETS = 2;
+/** A muscle "falls behind" another when it got at least this much less of its own target in the last 2 full weeks. */
+export const LAG = 0.2;
 
 /**
  * ONE set-allocation routine for the plan and the live re-plan (Part 7 G.1 #10, audit C-4). The target muscle is the
@@ -205,6 +208,8 @@ export interface PlanItem {
   /** Effective sets this item is planned to give each muscle (sets × coefficient). */
   contributes: Partial<Record<MuscleId, number>>;
   setCount: number;
+  /** Fewer sets on purpose: more would still be recovering at the next usual session. */
+  spared?: boolean;
   prescription: Prescription;
   /** Familiar? (history on this key) */
   familiar: boolean;
@@ -267,6 +272,37 @@ export function usualWorkoutSets(data: AppData, analysis: Analysis): number | nu
   const n = data.workouts.filter((w) => diffDays(analysis.today, w.date) >= 0 && diffDays(analysis.today, w.date) <= 56 && w.exercises.some(performed)).length;
   const u = n >= 3 ? sessionPatterns(data, analysis).usualSets : null;
   return u == null ? null : Math.max(WORKOUT_SETS_RANGE[0], Math.min(WORKOUT_SETS_RANGE[1], Math.round(u)));
+}
+
+export interface SizeReach { sets: number; workoutsPerWeek: number; share: number; larger: { sets: number; share: number } | null; extraWorkout: { workoutsPerWeek: number; share: number } | null }
+
+/**
+ * The share of the weekly targets the owner's workout size covers, from the exercises of the last 8 weeks and the usual
+ * number of workouts a week (≥ 2 full weeks of history needed). `larger` = the next size, `extraWorkout` = one more
+ * workout a week — each only when it covers clearly more. Information; nothing is changed by it.
+ */
+export function sizeReach(data: AppData, analysis: Analysis): SizeReach | null {
+  const sets = data.settings.workoutSets;
+  if (sets == null || analysis.weeks.filter((w) => w.complete && !w.partial && w.workouts.length).length < 2) return null;
+  const recent = data.workouts.filter((w) => diffDays(analysis.today, w.date) >= 0 && diffDays(analysis.today, w.date) <= 56);
+  const seen = new Map<string, Partial<Record<MuscleId, number>>>();
+  for (const w of recent) for (const e of w.exercises) {
+    const def = analysis.registry.get(e.exerciseId);
+    if (def && !e.skipped && performed(e)) seen.set(e.exerciseId, resolveCoefficients(def, e.variation).contributions);
+  }
+  const workoutsPerWeek = analysis.avgSessionsPerWeek;
+  const share = (n: number, f = workoutsPerWeek) => targetReach({ setsPerWorkout: n, workoutsPerWeek: f, exercises: [...seen.values()], targets: analysis.muscles.map((m) => ({ muscle: m.muscle, target: m.target.preferred, cap: m.sessionCap })) });
+  const now = share(sets);
+  if (now == null) return null;
+  const better = (x: number | null) => (x != null && now < REACH_ENOUGH && x - now >= REACH_GAIN ? x : null);
+  const next = sets + SIZE_STEP;
+  const more = next <= SIZE_OFFER_MAX ? better(share(next)) : null;
+  const extra = workoutsPerWeek <= WORKOUTS_OFFER_MAX ? better(share(sets, workoutsPerWeek + 1)) : null;
+  return {
+    sets, workoutsPerWeek, share: now,
+    larger: more == null ? null : { sets: next, share: more },
+    extraWorkout: extra == null ? null : { workoutsPerWeek: workoutsPerWeek + 1, share: extra },
+  };
 }
 
 /** Working sets already done today, in any workout. */
@@ -360,7 +396,7 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
   const sizeLeft = Math.max(0, size - doneSets);
   const maxItems = input.maxItems ?? (data.settings.workoutSets != null ? Math.max(patterns.usualCount, Math.ceil(size / 3)) : patterns.usualCount);
 
-  const addItem = (def: ExerciseDef, equipmentId: string | null, variation: Variation | undefined, entry: LibraryEntry | null, targetMuscle: MuscleId, why: string[]) => {
+  const addItem = (def: ExerciseDef, equipmentId: string | null, variation: Variation | undefined, entry: LibraryEntry | null, targetMuscle: MuscleId, why: string[], limit = Infinity) => {
     const { contributions } = resolveCoefficients(def, variation);
     const coefT = contributions[targetMuscle] ?? 0;
     const maxSets = def.category === 'compound' ? MAX_SETS.compound : MAX_SETS.isolation;
@@ -369,7 +405,7 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
     while (sets > MIN_ITEM_SETS && sets * coefT > need + 0.5) sets--;
     // Never past the workout size.
     const room = sizeLeft - items.reduce((n, it) => n + it.setCount, 0);
-    sets = Math.max(MIN_ITEM_SETS, Math.min(sets, room));
+    sets = Math.max(MIN_ITEM_SETS, Math.min(sets, room, limit));
     const contributes: Partial<Record<MuscleId, number>> = {};
     for (const [m, c] of Object.entries(contributions) as [MuscleId, number][]) {
       if (c <= 0) continue;
@@ -381,7 +417,7 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
     const key = entry?.key ?? progressionKey({ id: 'k', order: 0, exerciseId: def.id, exerciseConfidence: 'confirmed', equipmentId, equipmentConfidence: 'confirmed', variation, sets: [] }, { locationId } as Workout, def);
     items.push({
       key, exerciseId: def.id, equipmentId, variation, fatigueCost: fatigueCostOf(def, variation), primary: significantMuscles(def, variation, 0.5)[0]?.muscle ?? null,
-      contributes, setCount: sets, familiar: !!entry, safety: safetyLine(data, def, today, registry, null), why,
+      contributes, setCount: sets, ...(limit < Infinity ? { spared: true } : {}), familiar: !!entry, safety: safetyLine(data, def, today, registry, null), why,
     });
   };
 
@@ -399,6 +435,28 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
     addItem(def, mv.equipmentId, mv.variation ?? entry?.variation, entry, target, [L(`Moved here from ${mv.fromDate}: ${mv.reason}`, `Перенесено сюда с ${mv.fromDate}: ${mv.reason}`)]);
     pinned.set(def.id, mv.sets);
   }
+
+  /** Sets the exercise would get now (same sizing as addItem, before the limit). */
+  const wouldGet = (def: ExerciseDef, variation: Variation | undefined, m: MuscleId) => {
+    const coef = resolveCoefficients(def, variation).contributions[m] ?? 0;
+    const need = remaining[m] ?? 0;
+    let n = Math.max(MIN_ITEM_SETS, Math.min(def.category === 'compound' ? MAX_SETS.compound : MAX_SETS.isolation, Math.round(need / Math.max(coef, 0.25))));
+    while (n > MIN_ITEM_SETS && n * coef > need + 0.5) n--;
+    return Math.max(MIN_ITEM_SETS, Math.min(n, sizeLeft - items.reduce((k, it) => k + it.setCount, 0)));
+  };
+  /**
+   * The app's own "move it" check (sequence.ts) BEFORE planning: the most sets, up to `n`, that leave no limit for the next
+   * usual sessions; 0 = even the minimum does. So the plan does not suggest what the card would then warn about.
+   */
+  const setsWithoutLimit = (def: ExerciseDef, variation: Variation | undefined, n: number): number => {
+    for (let k = n; k >= MIN_ITEM_SETS; k--) if (!forwardChecks({ data, analysis, workout: null, exerciseId: def.id, sets: k, variation, extraDone: given }).some((f) => f.severity === 'limit')) return k;
+    return 0;
+  };
+  /** Share of its own target a muscle got in the last 2 complete weeks (1 = all of it, or no such weeks yet). */
+  const lately = (m: MuscleId): number => {
+    const ws = analysis.weeks.filter((b) => b.complete && !b.partial).slice(-2);
+    return ws.length < 2 ? 1 : ws.reduce((s, b) => s + b.volume.muscles[m].effective, 0) / 2 / Math.max(1, analysis.targets[m].preferred);
+  };
 
   // Forced items first (chosen replacements).
   for (const f of input.force ?? []) {
@@ -469,14 +527,29 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
       })
       .filter((x): x is NonNullable<typeof x> => !!x)
       .sort((a, b) => b.score - a.score);
-    const best = scored[0];
+    // A muscle that keeps falling behind while the main muscle of the usual exercise does not (rows fill the upper back, the
+    // lats stay short) gets the familiar exercise that trains it most directly (owner 2026-12-30).
+    const co = (x: (typeof scored)[number]) => resolveCoefficients(x.def, x.e.variation).contributions;
+    const lead = scored[0] && (Object.entries(co(scored[0])) as [MuscleId, number][]).filter(([n, c]) => n !== m && c > (co(scored[0])[m] ?? 0)).map(([n]) => n);
+    let direct = false;
+    if (lead?.some((n) => lately(m) < lately(n) - LAG)) {
+      const i = scored.findIndex((x) => x.e.sessions8w > 0 && !avoidHere.has(x.def.id) && (co(x)[m] ?? 0) > (co(scored[0])[m] ?? 0));
+      if (i > 0) { scored.unshift(...scored.splice(i, 1)); direct = true; }
+    }
+    // The first option that leaves no "move it" limit for the next usual sessions, with fewer sets if needed.
+    const fits = scored.map((x) => { const n = wouldGet(x.def, x.e.variation, m); return { x, n, k: setsWithoutLimit(x.def, x.e.variation, n) }; });
+    const pick = fits.find((f) => f.k > 0);
+    if (scored.length && !pick) { skippedMuscles.push({ muscle: m, reason: L('better at your next workout (it would still be recovering then)', 'лучше на следующей тренировке (иначе мышца не успеет к ней восстановиться)') }); remaining[m] = 0; continue; }
+    const best = pick?.x ?? scored[0];
     if (best) {
       const why = [L(`${muscleName(m)}: ${fmt(remaining[m] ?? 0)} effective set${(remaining[m] ?? 0) === 1 ? '' : 's'} open today.`, `${muscleName(m, 'ru')}: на сегодня открыто эффективных подходов — ${num(remaining[m] ?? 0, 1)}.`)];
       why.push(best.e.sessions8w
         ? L(`Familiar: ${best.e.sessions8w} session${best.e.sessions8w === 1 ? '' : 's'} in 8 weeks${best.e.preferred ? ' · one of your regular exercises' : ''}.`, `Знакомое упражнение: ${best.e.sessions8w} ${ruPlural(best.e.sessions8w, 'тренировка', 'тренировки', 'тренировок')} за 8 недель${best.e.preferred ? ' · одно из ваших регулярных' : ''}.`)
         : L(`Done before (${best.e.sessions} session${best.e.sessions === 1 ? '' : 's'}), not recently.`, `Вы делали его раньше (тренировок: ${best.e.sessions}), но давно.`));
+      if (direct && best === scored[0]) why.push(L(`Trains ${muscleName(m).toLowerCase()} directly — it fell behind in the last 2 weeks.`, `Нагружает мышцу напрямую (${muscleName(m, 'ru').toLowerCase()}) — за последние 2 недели она отстала.`));
+      if (pick && pick.k < pick.n) why.push(L(`${pick.k} sets, not ${pick.n}: more would still be recovering at your next workout.`, `Подходов ${pick.k}, а не ${pick.n}: после большего числа мышца не восстановится к следующей тренировке.`));
       if (preferHere.has(best.def.id)) why.push(L('You usually choose this one at this gym.', 'В этом зале вы обычно выбираете именно его.'));
-      addItem(best.def, best.av.equipmentId ?? best.e.equipmentId, best.e.variation, best.e, m, why);
+      addItem(best.def, best.av.equipmentId ?? best.e.equipmentId, best.e.variation, best.e, m, why, pick && pick.k < pick.n ? pick.k : Infinity);
       continue;
     }
     // No familiar option: an unfamiliar exercise only for a major muscle with a persistent deficit (≥ 2 sets open)
@@ -605,7 +678,7 @@ export function planSnapshot(g: GeneratedWorkout): GeneratedPlanSnapshot {
     engine: g.engine, createdAt: g.createdAt, mode: g.mode,
     items: g.items.map((it) => ({
       exerciseId: it.exerciseId, equipmentId: it.equipmentId, ...(it.variation ? { variation: it.variation } : {}), order: it.order, calibration: it.calibration,
-      sets: it.setCount, weightKg: it.prescription.workingWeightKg, repsMin: it.prescription.sets[0]?.repsMin ?? 0, repsMax: it.prescription.sets[0]?.repsMax ?? 0,
+      sets: it.setCount, ...(it.spared ? { maxSets: it.setCount } : {}), weightKg: it.prescription.workingWeightKg, repsMin: it.prescription.sets[0]?.repsMin ?? 0, repsMax: it.prescription.sets[0]?.repsMax ?? 0,
     })),
   };
 }
@@ -679,8 +752,9 @@ export function replanPending(data: AppData, analysis: Analysis, w: Workout, now
     if (!def) return;
     const maxSets = def.category === 'compound' ? MAX_SETS.compound : MAX_SETS.isolation;
     const { contributions } = resolveCoefficients(def, e.variation);
-    // Part 7 G.1 #10: the same routine as the plan.
-    const alloc = allocateSets(contributions, open, maxSets);
+    // Part 7 G.1 #10: the same routine as the plan; a count the plan kept low for the next session stays low.
+    const kept = w.generated?.items.find((g) => g.exerciseId === e.exerciseId)?.maxSets ?? maxSets;
+    const alloc = allocateSets(contributions, open, Math.min(maxSets, kept));
     if (!alloc.target) return;
     const primary = { muscle: alloc.target };
     const n = alloc.sets;

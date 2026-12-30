@@ -65,6 +65,10 @@ for (const lang of ['en', 'ru'] as const) {
     const size = page.getByTestId('workout-size');
     await expect(size).toBeVisible();
     const usual = Number((await size.textContent())!.match(/\d+/)![0]);
+    // What this size covers, and a larger one in one tap — with Undo.
+    const reach = page.getByTestId('size-reach');
+    await expect(reach).toContainText(t('of your weekly targets', 'недельных целей'));
+    await reach.screenshot({ path: path.join(ROOT, `reach-${lang}.png`) });
     const first = await plannedSets(page);
     expect(first).toBeLessThanOrEqual(usual);
     expect(first).toBeGreaterThan(8);
@@ -85,6 +89,15 @@ for (const lang of ['en', 'ru'] as const) {
     const later = await page.getByTestId('week-group-later').locator('li').count();
     expect(later).toBeGreaterThan(laterBefore);
     expect(await plannedSets(page)).toBeGreaterThan(0);
+    // Too small for the targets: the card says so and offers 5 more sets in one tap — with Undo.
+    await expect(reach).toContainText(t('13 sets: about', 'По 13 подх.: примерно'));
+    await expect(reach).toContainText(t('one more workout a week: about', 'ещё одна тренировка в неделю: примерно'));
+    await reach.scrollIntoViewIfNeeded();
+    await reach.screenshot({ path: path.join(ROOT, `reach-small-${lang}.png`) });
+    await page.getByTestId('use-size').click();
+    await expect(size).toContainText('13');
+    await page.getByRole('button', { name: t('Undo', 'Отменить') }).click();
+    await expect(size).toContainText('8');
 
     // Switch back to the earlier numbers, and forward again.
     await page.goto('/#/settings');

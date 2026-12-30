@@ -7,7 +7,7 @@ import { ForwardWarning } from './ForwardWarning';
 import { ScoredRow } from './Optimality';
 import { optimality, rankOptions } from '../../domain/optimality';
 import { choiceOutcomes } from '../../domain/exerciseChoice';
-import { generateWorkout, replacementOptions, workoutFromPlan, type GeneratedWorkout, type ItemEdit, type PlanItem } from '../../domain/planner';
+import { generateWorkout, replacementOptions, sizeReach, workoutFromPlan, type GeneratedWorkout, type ItemEdit, type PlanItem } from '../../domain/planner';
 import { stepLoad, variationParts } from '../../domain/progression';
 import { MODE_LABEL, readinessReport } from '../../domain/readiness';
 import type { PlanDecision, PlanDecisionReason, Variation } from '../../domain/types';
@@ -17,7 +17,7 @@ import { activeWorkout } from '../Layout';
 import { useAnalysis, useDraftSync, useNames } from '../hooks';
 import { Badge, Button, Card, cx, fmt, Select, toast, undoToast, Why } from './ui';
 import { SorenessAsk } from './SorenessAsk';
-import { byLang, KG, L, ruPlural } from '../../i18n';
+import { byLang, KG, L, num, ruPlural } from '../../i18n';
 
 interface PlanDraft {
   date: string; loc: string | null; exclude: string[]; force: { exerciseId: string; equipmentId: string | null; variation?: Variation }[];
@@ -32,6 +32,9 @@ const restText = (r: [number, number]) => { const f = (x: number) => `${Math.flo
  * sets × kg × reps · RIR · rest, with provisional / calibrate marks; tap for Replace / Skip / Edit.
  * Start creates a live workout; the plan snapshot is stored separately from what is performed.
  */
+/** An estimate is shown in steps of 5 %. */
+const pct = (share: number) => Math.round(share * 20) * 5;
+
 const NO_OPTIONS: ReturnType<typeof replacementOptions> = [];
 
 export function NextWorkoutCard() {
@@ -91,6 +94,13 @@ export function NextWorkoutCard() {
       await store.saveSettings({ plannedMoves: before });
       setExclude((x) => x.filter((y) => !ids.includes(y)));
     });
+  };
+  // What the workout size covers of the weekly targets (an estimate; the owner decides).
+  const reach = useMemo(() => sizeReach(data, a), [data, a]);
+  const useSize = async (sets: number) => {
+    const before = data.settings.workoutSets ?? null;
+    await store.saveSettings({ workoutSets: sets });
+    undoToast(L(`Workout size: ${sets} sets`, `Объём тренировки: ${sets} подх.`), async () => { await store.saveSettings({ workoutSets: before }); });
   };
   if (activeWorkout(data.workouts)) return null;
 
@@ -152,6 +162,18 @@ export function NextWorkoutCard() {
         )}
         {data.settings.workoutSets != null && (
           <p className="text-xs text-ink-500" data-testid="workout-size">{L(`Workout size: ${data.settings.workoutSets} working sets`, `Объём тренировки: рабочих подходов — ${data.settings.workoutSets}`)} · <Link to="/settings" className="-my-3 inline-flex min-h-[44px] items-center font-medium text-accent-600 dark:text-accent-400">{L('Change', 'Изменить')}</Link></p>
+        )}
+        {reach && (
+          <div className="rounded-xl bg-ink-50 px-3 py-2 text-xs leading-relaxed text-ink-600 dark:bg-ink-950/40 dark:text-ink-300" data-testid="size-reach">
+            <p>{L(`About ${num(reach.workoutsPerWeek, 1)} workouts a week with ${reach.sets} sets cover about ${pct(reach.share)}% of your weekly targets.`, `Тренировок в неделю — около ${num(reach.workoutsPerWeek, 1)}, по ${reach.sets} подх.: это примерно ${pct(reach.share)} % ваших недельных целей.`)}</p>
+            {(reach.larger || reach.extraWorkout) && (
+              <p className="mt-0.5">{[
+                reach.larger && L(`${reach.larger.sets} sets: about ${pct(reach.larger.share)}%`, `По ${reach.larger.sets} подх.: примерно ${pct(reach.larger.share)} %`),
+                reach.extraWorkout && L(`one more workout a week: about ${pct(reach.extraWorkout.share)}%`, `ещё одна тренировка в неделю: примерно ${pct(reach.extraWorkout.share)} %`),
+              ].filter(Boolean).join(' · ')}.</p>
+            )}
+            {reach.larger && <Button size="sm" variant="secondary" className="mb-1 mt-2 min-h-[44px]" onClick={() => void useSize(reach.larger!.sets)} data-testid="use-size">{L(`Use ${reach.larger.sets} sets`, `Поставить ${reach.larger.sets}`)}</Button>}
+          </div>
         )}
         <SorenessAsk className="mt-2" />
         {gen.returning && <p className="text-xs text-amber-700 dark:text-amber-300">{gen.notes.find((n) => /^(Returning|Возвра)/.test(n))}</p>}
