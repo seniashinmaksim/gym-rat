@@ -118,7 +118,8 @@ describe('weekly muscle volume — app equals the independent reference for EVER
   it('remaining = max(0, target − completed), half-set rounding, for every muscle mid-week', () => {
     const a = run(data, dayAdd(weekStartOf(14), 3), '21:00');
     for (const m of a.muscles) {
-      const exp = Math.round(Math.max(0, m.target.preferred - m.completed) * 2) / 2;
+      // Or today's open sets, when the daily pace asks for more than the 7 days have room for.
+      const exp = Math.round(Math.max(0, m.target.preferred - m.completed, m.todayOpen >= 0.5 ? m.todayOpen : 0) * 2) / 2;
       expect(m.remainingToPreferred, m.muscle).toBe(exp);
     }
   });
@@ -127,13 +128,14 @@ describe('weekly muscle volume — app equals the independent reference for EVER
 // ======================================================================== calendar & recovery continuity
 
 describe('week transitions, missed weeks and continuous recovery', () => {
-  it('Monday 00:01 → new counters at 0, previous week archived intact, recovery NOT reset', () => {
+  it('Monday 00:01 → a new report week, the 7-day count only loses last Monday, previous week archived intact, recovery NOT reset', () => {
     const lastSun = sunday(12);
     const mon = dayAdd(lastSun, 1);
     const sun = run(data, lastSun, '23:59');
     const a = run(data, mon, '00:01');
     expect(a.week.start).toBe(mon);
-    for (const m of a.muscles) expect(m.completed, m.muscle).toBe(0);
+    const ref = refEffective(data.workouts.filter((w) => w.date > weekStartOf(12) && w.date < mon));
+    for (const m of MUSCLES) expect(a.muscles.find((x) => x.muscle === m)!.completed, m).toBeCloseTo(Math.round((ref[m] ?? 0) * 100) / 100, 2);
     const prev = a.weeks.find((b) => b.range.start === weekStartOf(12))!;
     expect(prev.workouts.map((w) => w.id)).toEqual(inWeek(12).map((w) => w.id));
     // Recovery keeps the last stimulus from last week (dates/times identical to Sunday night's view).
@@ -177,7 +179,7 @@ describe('week transitions, missed weeks and continuous recovery', () => {
     for (const m of a.muscles) {
       expect(m.completed).toBe(0);
       // Whole sets: a share is at least 1 when anything is open (never more than what is left this week).
-      expect(m.todayShare, m.muscle).toBeLessThanOrEqual(Math.max(Math.min(1, m.remainingToPreferred), Math.min(m.target.preferred * 0.6, data.settings.perSessionSetCap)) + 1e-9);
+      expect(m.todayShare, m.muscle).toBeLessThanOrEqual(m.sessionCap);
       expect(m.todayShare, m.muscle).toBeLessThanOrEqual(m.remainingToPreferred + 1e-9);
       // The weekly target itself is not raised to compensate for the gap.
       const n = normal.muscles.find((x) => x.muscle === m.muscle)!;
@@ -188,7 +190,7 @@ describe('week transitions, missed weeks and continuous recovery', () => {
 
   it('missed week 7 sessions: week 7 only shows the one real session', () => {
     const a = run(data, sunday(7), '23:59');
-    expect(a.sessionsThisWeek).toBe(1);
+    expect(a.sessionsInWindow).toBe(1);
     expect(a.muscles.find((m) => m.muscle === 'chest')!.completed).toBeCloseTo(Math.round((refEffective(inWeek(7)).chest ?? 0) * 100) / 100, 2);
   });
 });

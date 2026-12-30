@@ -18,7 +18,7 @@ import type { ExerciseDef } from './types';
 import { L, getLang } from '../i18n/core';
 import { muscleName } from './muscles';
 import { forwardChecks, usualSetCount } from './sequence';
-import { isOpen, type analyze } from './analysis';
+import { isOpen, shareDoneText, type analyze } from './analysis';
 import type { MuscleId, Variation, Workout } from './types';
 
 type Analysis = ReturnType<typeof analyze>;
@@ -143,8 +143,8 @@ export function optimality(input: OptimalityInput): Optimality {
   const pLine = a.muscles[0];
   const pmw = pLine ? analysis.muscles.find((m) => m.muscle === pLine.muscle) : undefined;
   if (pLine && pmw && !deductions.some((x) => /^(primary_over|primary_week_met|today_share_done)$/.test(x.factor))
-    && pmw.status !== 'done' && pmw.status !== 'over' && pmw.todayShare > 0 && !isOpen(pLine.todayOpen)) {
-    deductions.push({ factor: 'today_share_done', points: OPTIMALITY_POINTS.todayShareDone, text: L(`Today's share for ${muscleName(pLine.muscle, 'en').toLowerCase()} is already done — more is optional.`, `${muscleName(pLine.muscle, 'ru')}: доля на сегодня уже выполнена — дальше по желанию.`) });
+    && pmw.status !== 'done' && pmw.status !== 'over' && !pmw.todayBlocked && !isOpen(pLine.todayOpen)) {
+    deductions.push({ factor: 'today_share_done', points: OPTIMALITY_POINTS.todayShareDone, text: shareDoneText(pmw) });
   }
   const tip = fwd.find((f) => f.severity === 'recommendation');
   if (tip) deductions.push({ factor: 'forward_tip', points: OPTIMALITY_POINTS.forwardTip, text: tip.text });
@@ -188,7 +188,7 @@ export function optimality(input: OptimalityInput): Optimality {
     const left = pLine.todayLeft > 0 ? pLine.todayLeft : pLine.weekLeft;
     if (left > 0) why.push(pLine.todayLeft > 0
       ? L(`${muscleName(pLine.muscle, 'en')} ready, ${fmtN(left)} effective sets left today.`, `${muscleName(pLine.muscle, 'ru')}: можно нагружать, на сегодня ещё ${fmtN(left)} эфф. подх.`)
-      : L(`${muscleName(pLine.muscle, 'en')} ready, ${fmtN(left)} effective sets left this week.`, `${muscleName(pLine.muscle, 'ru')}: можно нагружать, на неделе ещё ${fmtN(left)} эфф. подх.`));
+      : L(`${muscleName(pLine.muscle, 'en')} ready, ${fmtN(left)} effective sets left.`, `${muscleName(pLine.muscle, 'ru')}: можно нагружать, осталось ${fmtN(left)} эфф. подх.`));
   }
   for (const x of [...deductions].sort((p, q) => q.points - p.points).slice(0, 2)) why.push(`−${x.points}: ${x.text}`);
   for (const c of caps) why.push(L(`At most ${c.max}: ${c.text}`, `Не выше ${c.max}: ${c.text}`));

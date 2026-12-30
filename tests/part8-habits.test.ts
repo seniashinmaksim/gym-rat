@@ -115,7 +115,7 @@ describe('owner: recovery constraints are unchanged after softening', () => {
     const a1 = analyze(withKeeps, NOW);
     const a2 = analyze(without, NOW);
     expect(a1.recovery.biceps).toEqual(a2.recovery.biceps);
-    const pick = (a: ReturnType<typeof analyze>) => { const m = a.muscles.find((x) => x.muscle === 'biceps')!; return [m.completed, m.status, m.todayShare, m.todayBlocked, m.carryOver, m.trend.overall, m.trend.counts, m.target.preferred]; };
+    const pick = (a: ReturnType<typeof analyze>) => { const m = a.muscles.find((x) => x.muscle === 'biceps')!; return [m.completed, m.status, m.todayShare, m.todayBlocked, m.sessionCap, m.trend.overall, m.trend.counts, m.target.preferred]; };
     expect(pick(a1)).toEqual(pick(a2));
     expect(a1.planRecovery.biceps).toEqual(a2.planRecovery.biceps);
     const f1 = forwardChecks({ data: withKeeps, analysis: a1, workout: live, exerciseId: 'machine_biceps_curl', sets: 4 })[0];

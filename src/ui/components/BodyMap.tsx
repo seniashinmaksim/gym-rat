@@ -56,7 +56,6 @@ const STATUS_FILL: Record<string, string> = {
   over: '#8b5cf6',
   on_track: '#0ea5e9',
   behind: '#f59e0b',
-  at_risk: '#f43f5e',
   no_data: '#68738a',
   likely_recovered: '#10b981',
   recovering: '#f59e0b',
@@ -168,7 +167,7 @@ export function BodyMap({ muscles, mode = 'volume', selected, onSelect, compact,
 
 function Legend({ mode }: { mode: BodyMapMode }) {
   const items = mode === 'volume'
-    ? [['done', L('Target met', 'Цель достигнута')], ['on_track', L('On track', 'По плану')], ['behind', L('Behind', 'Отстаёт')], ['at_risk', L('At risk', 'Под угрозой')], ['over', L('Above range', 'Выше диапазона')]]
+    ? [['done', L('Target met', 'Цель достигнута')], ['on_track', L('On track', 'По плану')], ['behind', L('Behind', 'Отстаёт')], ['over', L('Above range', 'Выше диапазона')]]
     : [['likely_recovered', L('Likely recovered', 'Вероятно восстановилась')], ['recovering', L('Recovering', 'Восстанавливается')], ['insufficient_data', L('No data', 'Нет данных')]];
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-ink-500 dark:text-ink-400">

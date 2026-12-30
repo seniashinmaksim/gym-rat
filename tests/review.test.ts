@@ -54,19 +54,15 @@ describe("today's share", () => {
     expect(b.todayBlocked).toBe(false);
     expect(b.moreVolumeJustified).not.toBe('wait');
   });
-  it('never suggests cramming: the last session of the week is capped per muscle and the rest carries over', () => {
-    const sunday = new Date('2026-11-22T10:00:00Z');
+  it('never suggests cramming: after a week without calves one session is due, not the whole target', () => {
     const d = data([workout('2026-11-16', [ex('bulgarian_split_squat', [set(20, 10, 2)])])]);
-    const a = analyze(d, sunday);
-    const calves = muscle(a, 'calves');
-    expect(a.sessionsLeftInclToday).toBe(1);
-    expect(calves.todayShare).toBeLessThanOrEqual(Math.round(calves.target.preferred * 0.6));
-    expect(calves.carryOver).toBeGreaterThan(0);
+    const calves = muscle(analyze(d, new Date('2026-11-22T10:00:00Z')), 'calves');
+    expect(calves.todayShare).toBe(Math.round(calves.target.preferred * 0.6));
   });
   it('does not call a muscle "behind" on Monday morning before training', () => {
     const monday = new Date('2026-11-23T07:00:00Z');
-    const d = data(['2026-11-16', '2026-11-18', '2026-11-20'].map((day) => workout(day, [ex('preacher_curl', [set(20, 10, 1)])])));
-    const a = analyze(d, monday);
+    const d = data(['2026-11-16', '2026-11-18', '2026-11-20'].map((day) => workout(day, [ex('preacher_curl', Array.from({ length: 4 }, () => set(20, 10, 1)))])));
+    const a = analyze(d, monday); // Tue … Mon hold Wednesday's and Friday's 8 sets
     expect(muscle(a, 'biceps').status).toBe('on_track');
   });
 });

@@ -12,98 +12,112 @@
    "name": "RECOVERY_TOLERANCE_H",
    "kind": "const",
    "exported": true,
-   "line": 96
+   "line": 98
   },
   "src/domain/analysis#MAX_SESSION_SHARE": {
    "file": "src/domain/analysis",
    "name": "MAX_SESSION_SHARE",
    "kind": "const",
    "exported": true,
-   "line": 99
+   "line": 101
+  },
+  "src/domain/analysis#shareDoneText": {
+   "file": "src/domain/analysis",
+   "name": "shareDoneText",
+   "kind": "function",
+   "exported": true,
+   "line": 104
+  },
+  "src/domain/analysis#needsWorkOn": {
+   "file": "src/domain/analysis",
+   "name": "needsWorkOn",
+   "kind": "const",
+   "exported": true,
+   "line": 114
   },
   "src/domain/analysis#ACTIONABLE_SETS": {
    "file": "src/domain/analysis",
    "name": "ACTIONABLE_SETS",
    "kind": "const",
    "exported": true,
-   "line": 109
+   "line": 125
   },
   "src/domain/analysis#openOfShare": {
    "file": "src/domain/analysis",
    "name": "openOfShare",
    "kind": "const",
    "exported": true,
-   "line": 111
+   "line": 127
   },
   "src/domain/analysis#isOpen": {
    "file": "src/domain/analysis",
    "name": "isOpen",
    "kind": "const",
    "exported": true,
-   "line": 113
+   "line": 129
   },
   "src/domain/analysis#displaySets": {
    "file": "src/domain/analysis",
    "name": "displaySets",
    "kind": "function",
    "exported": true,
-   "line": 119
+   "line": 135
   },
   "src/domain/analysis#leftOfShare": {
    "file": "src/domain/analysis",
    "name": "leftOfShare",
    "kind": "function",
    "exported": true,
-   "line": 127
+   "line": 143
   },
   "src/domain/analysis#analyze": {
    "file": "src/domain/analysis",
    "name": "analyze",
    "kind": "function",
    "exported": true,
-   "line": 131
+   "line": 147
   },
   "src/domain/analysis#mwTrendDeclining": {
    "file": "src/domain/analysis",
    "name": "mwTrendDeclining",
    "kind": "function",
    "exported": false,
-   "line": 293
+   "line": 296
   },
   "src/domain/analysis#statusLabel": {
    "file": "src/domain/analysis",
    "name": "statusLabel",
    "kind": "function",
    "exported": true,
-   "line": 297
+   "line": 300
   },
   "src/domain/analysis#weekGroups": {
    "file": "src/domain/analysis",
    "name": "weekGroups",
    "kind": "function",
    "exported": true,
-   "line": 317
+   "line": 320
   },
   "src/domain/analysis#todaySets": {
    "file": "src/domain/analysis",
    "name": "todaySets",
    "kind": "const",
    "exported": true,
-   "line": 331
+   "line": 334
   },
   "src/domain/analysis#weekChip": {
    "file": "src/domain/analysis",
    "name": "weekChip",
    "kind": "function",
    "exported": true,
-   "line": 333
+   "line": 336
   },
   "src/domain/analysis#setsLeftTodayText": {
    "file": "src/domain/analysis",
    "name": "setsLeftTodayText",
    "kind": "function",
    "exported": true,
-   "line": 340
+   "line": 343
   },
   "src/domain/barType#SMITH_VERSION": {
    "file": "src/domain/barType",
@@ -1890,6 +1904,69 @@
    "exported": true,
    "line": 63
   },
+  "src/domain/pace#PACE_AHEAD": {
+   "file": "src/domain/pace",
+   "name": "PACE_AHEAD",
+   "kind": "const",
+   "exported": true,
+   "line": 19
+  },
+  "src/domain/pace#PACE_LOOKBACK_DAYS": {
+   "file": "src/domain/pace",
+   "name": "PACE_LOOKBACK_DAYS",
+   "kind": "const",
+   "exported": true,
+   "line": 21
+  },
+  "src/domain/pace#paceWindow": {
+   "file": "src/domain/pace",
+   "name": "paceWindow",
+   "kind": "const",
+   "exported": true,
+   "line": 26
+  },
+  "src/domain/pace#step": {
+   "file": "src/domain/pace",
+   "name": "step",
+   "kind": "const",
+   "exported": false,
+   "line": 28
+  },
+  "src/domain/pace#paceBalance": {
+   "file": "src/domain/pace",
+   "name": "paceBalance",
+   "kind": "function",
+   "exported": true,
+   "line": 31
+  },
+  "src/domain/pace#balanceOn": {
+   "file": "src/domain/pace",
+   "name": "balanceOn",
+   "kind": "function",
+   "exported": true,
+   "line": 38
+  },
+  "src/domain/pace#dueToday": {
+   "file": "src/domain/pace",
+   "name": "dueToday",
+   "kind": "function",
+   "exported": true,
+   "line": 46
+  },
+  "src/domain/pace#daysUntilDue": {
+   "file": "src/domain/pace",
+   "name": "daysUntilDue",
+   "kind": "function",
+   "exported": true,
+   "line": 51
+  },
+  "src/domain/pace#targetOnDay": {
+   "file": "src/domain/pace",
+   "name": "targetOnDay",
+   "kind": "function",
+   "exported": true,
+   "line": 62
+  },
   "src/domain/perception#CLEARLY_EASY_RIR": {
    "file": "src/domain/perception",
    "name": "CLEARLY_EASY_RIR",
@@ -2189,63 +2266,63 @@
    "name": "fmt",
    "kind": "const",
    "exported": false,
-   "line": 596
+   "line": 598
   },
   "src/domain/planner#planSnapshot": {
    "file": "src/domain/planner",
    "name": "planSnapshot",
    "kind": "function",
    "exported": true,
-   "line": 601
+   "line": 603
   },
   "src/domain/planner#targetFromPrescription": {
    "file": "src/domain/planner",
    "name": "targetFromPrescription",
    "kind": "function",
    "exported": true,
-   "line": 614
+   "line": 616
   },
   "src/domain/planner#workoutFromPlan": {
    "file": "src/domain/planner",
    "name": "workoutFromPlan",
    "kind": "function",
    "exported": true,
-   "line": 628
+   "line": 630
   },
   "src/domain/planner#replanPending": {
    "file": "src/domain/planner",
    "name": "replanPending",
    "kind": "function",
    "exported": true,
-   "line": 662
+   "line": 664
   },
   "src/domain/planner#untouchedPlanned": {
    "file": "src/domain/planner",
    "name": "untouchedPlanned",
    "kind": "function",
    "exported": true,
-   "line": 697
+   "line": 699
   },
   "src/domain/planner#applyPendingUpdate": {
    "file": "src/domain/planner",
    "name": "applyPendingUpdate",
    "kind": "function",
    "exported": true,
-   "line": 707
+   "line": 709
   },
   "src/domain/planner#replacementOptions": {
    "file": "src/domain/planner",
    "name": "replacementOptions",
    "kind": "function",
    "exported": true,
-   "line": 734
+   "line": 736
   },
   "src/domain/planner#planAdherence": {
    "file": "src/domain/planner",
    "name": "planAdherence",
    "kind": "function",
    "exported": true,
-   "line": 772
+   "line": 774
   },
   "src/domain/preload#PRELOAD_MIN_SETS": {
    "file": "src/domain/preload",
@@ -3316,189 +3393,189 @@
    "name": "exName",
    "kind": "const",
    "exported": false,
-   "line": 100
+   "line": 99
   },
   "src/domain/sequence#weekday": {
    "file": "src/domain/sequence",
    "name": "weekday",
    "kind": "const",
    "exported": false,
-   "line": 101
+   "line": 100
   },
   "src/domain/sequence#findingText": {
    "file": "src/domain/sequence",
    "name": "findingText",
    "kind": "function",
    "exported": false,
-   "line": 103
+   "line": 102
   },
   "src/domain/sequence#activeMoves": {
    "file": "src/domain/sequence",
    "name": "activeMoves",
    "kind": "function",
    "exported": true,
-   "line": 135
+   "line": 134
   },
   "src/domain/sequence#usualSetCount": {
    "file": "src/domain/sequence",
    "name": "usualSetCount",
    "kind": "function",
    "exported": true,
-   "line": 140
+   "line": 139
   },
   "src/domain/sequence#addMoves": {
    "file": "src/domain/sequence",
    "name": "addMoves",
    "kind": "function",
    "exported": true,
-   "line": 148
+   "line": 147
   },
   "src/domain/sequence#moveNeedsSetup": {
    "file": "src/domain/sequence",
    "name": "moveNeedsSetup",
    "kind": "function",
    "exported": true,
-   "line": 154
+   "line": 153
   },
   "src/domain/sequence#doneToday": {
    "file": "src/domain/sequence",
    "name": "doneToday",
    "kind": "function",
    "exported": false,
-   "line": 160
+   "line": 159
   },
   "src/domain/sequence#checksFrom": {
    "file": "src/domain/sequence",
    "name": "checksFrom",
    "kind": "function",
    "exported": false,
-   "line": 170
+   "line": 169
   },
   "src/domain/sequence#forwardChecks": {
    "file": "src/domain/sequence",
    "name": "forwardChecks",
    "kind": "function",
    "exported": true,
-   "line": 197
+   "line": 196
   },
   "src/domain/sequence#FULL_CONFIDENCE_WEEKS": {
    "file": "src/domain/sequence",
    "name": "FULL_CONFIDENCE_WEEKS",
    "kind": "const",
    "exported": true,
-   "line": 224
+   "line": 223
   },
   "src/domain/sequence#learnedWeeks": {
    "file": "src/domain/sequence",
    "name": "learnedWeeks",
    "kind": "const",
    "exported": false,
-   "line": 225
+   "line": 224
   },
   "src/domain/sequence#KEPT_NOT_LOWER": {
    "file": "src/domain/sequence",
    "name": "KEPT_NOT_LOWER",
    "kind": "const",
    "exported": true,
-   "line": 230
+   "line": 229
   },
   "src/domain/sequence#KEPT_MIN_OBSERVATIONS": {
    "file": "src/domain/sequence",
    "name": "KEPT_MIN_OBSERVATIONS",
    "kind": "const",
    "exported": true,
-   "line": 236
+   "line": 235
   },
   "src/domain/sequence#KEPT_RIR_DIFF": {
    "file": "src/domain/sequence",
    "name": "KEPT_RIR_DIFF",
    "kind": "const",
    "exported": true,
-   "line": 238
+   "line": 237
   },
   "src/domain/sequence#KEPT_SHORT_REST": {
    "file": "src/domain/sequence",
    "name": "KEPT_SHORT_REST",
    "kind": "const",
    "exported": true,
-   "line": 240
+   "line": 239
   },
   "src/domain/sequence#keptOutcome": {
    "file": "src/domain/sequence",
    "name": "keptOutcome",
    "kind": "function",
    "exported": true,
-   "line": 249
+   "line": 248
   },
   "src/domain/sequence#forwardHabit": {
    "file": "src/domain/sequence",
    "name": "forwardHabit",
    "kind": "function",
    "exported": true,
-   "line": 282
+   "line": 281
   },
   "src/domain/sequence#PAIR_ADJACENT_SHARE": {
    "file": "src/domain/sequence",
    "name": "PAIR_ADJACENT_SHARE",
    "kind": "const",
    "exported": true,
-   "line": 305
+   "line": 304
   },
   "src/domain/sequence#PAIR_MIN_SESSIONS": {
    "file": "src/domain/sequence",
    "name": "PAIR_MIN_SESSIONS",
    "kind": "const",
    "exported": true,
-   "line": 306
+   "line": 305
   },
   "src/domain/sequence#PAIR_RECENT": {
    "file": "src/domain/sequence",
    "name": "PAIR_RECENT",
    "kind": "const",
    "exported": true,
-   "line": 308
+   "line": 307
   },
   "src/domain/sequence#ARM": {
    "file": "src/domain/sequence",
    "name": "ARM",
    "kind": "const",
    "exported": false,
-   "line": 310
+   "line": 309
   },
   "src/domain/sequence#related": {
    "file": "src/domain/sequence",
    "name": "related",
    "kind": "function",
    "exported": false,
-   "line": 315
+   "line": 314
   },
   "src/domain/sequence#loadOnDay": {
    "file": "src/domain/sequence",
    "name": "loadOnDay",
    "kind": "function",
    "exported": false,
-   "line": 330
+   "line": 329
   },
   "src/domain/sequence#issuesIfDoneOn": {
    "file": "src/domain/sequence",
    "name": "issuesIfDoneOn",
    "kind": "function",
    "exported": false,
-   "line": 341
+   "line": 340
   },
   "src/domain/sequence#movePartners": {
    "file": "src/domain/sequence",
    "name": "movePartners",
    "kind": "function",
    "exported": true,
-   "line": 357
+   "line": 356
   },
   "src/domain/sequence#bestMoveDay": {
    "file": "src/domain/sequence",
    "name": "bestMoveDay",
    "kind": "function",
    "exported": true,
-   "line": 384
+   "line": 383
   },
   "src/domain/sessionSummary#performed": {
    "file": "src/domain/sessionSummary",
@@ -3708,105 +3785,42 @@
    "name": "USUAL_MIN_WEEKS",
    "kind": "const",
    "exported": true,
-   "line": 22
+   "line": 9
   },
   "src/domain/weekPlan#USUAL_DAY_SHARE": {
    "file": "src/domain/weekPlan",
    "name": "USUAL_DAY_SHARE",
    "kind": "const",
    "exported": true,
-   "line": 24
+   "line": 11
   },
   "src/domain/weekPlan#USUAL_LOOKBACK_WEEKS": {
    "file": "src/domain/weekPlan",
    "name": "USUAL_LOOKBACK_WEEKS",
    "kind": "const",
    "exported": true,
-   "line": 26
-  },
-  "src/domain/weekPlan#EXTRA_MIN_ONE": {
-   "file": "src/domain/weekPlan",
-   "name": "EXTRA_MIN_ONE",
-   "kind": "const",
-   "exported": true,
-   "line": 28
-  },
-  "src/domain/weekPlan#EXTRA_MIN_TOTAL": {
-   "file": "src/domain/weekPlan",
-   "name": "EXTRA_MIN_TOTAL",
-   "kind": "const",
-   "exported": true,
-   "line": 30
-  },
-  "src/domain/weekPlan#EXTRA_MAX_MUSCLES": {
-   "file": "src/domain/weekPlan",
-   "name": "EXTRA_MAX_MUSCLES",
-   "kind": "const",
-   "exported": true,
-   "line": 32
-  },
-  "src/domain/weekPlan#round1": {
-   "file": "src/domain/weekPlan",
-   "name": "round1",
-   "kind": "const",
-   "exported": false,
-   "line": 34
-  },
-  "src/domain/weekPlan#roundHalf": {
-   "file": "src/domain/weekPlan",
-   "name": "roundHalf",
-   "kind": "const",
-   "exported": false,
-   "line": 35
+   "line": 13
   },
   "src/domain/weekPlan#weekdayOf": {
    "file": "src/domain/weekPlan",
    "name": "weekdayOf",
    "kind": "const",
    "exported": true,
-   "line": 38
+   "line": 16
   },
   "src/domain/weekPlan#usualTrainingDays": {
    "file": "src/domain/weekPlan",
    "name": "usualTrainingDays",
    "kind": "function",
    "exported": true,
-   "line": 41
-  },
-  "src/domain/weekPlan#laterUsualOffsets": {
-   "file": "src/domain/weekPlan",
-   "name": "laterUsualOffsets",
-   "kind": "function",
-   "exported": true,
-   "line": 55
+   "line": 19
   },
   "src/domain/weekPlan#sessionWindowH": {
    "file": "src/domain/weekPlan",
    "name": "sessionWindowH",
    "kind": "function",
    "exported": true,
-   "line": 87
-  },
-  "src/domain/weekPlan#bestLater": {
-   "file": "src/domain/weekPlan",
-   "name": "bestLater",
-   "kind": "function",
-   "exported": false,
-   "line": 92
-  },
-  "src/domain/weekPlan#fitToday": {
-   "file": "src/domain/weekPlan",
-   "name": "fitToday",
-   "kind": "function",
-   "exported": true,
-   "line": 110
-  },
-  "src/domain/weekPlan#suggestExtraSession": {
-   "file": "src/domain/weekPlan",
-   "name": "suggestExtraSession",
-   "kind": "function",
-   "exported": true,
-   "line": 144
+   "line": 33
   },
   "src/domain/weights#STEP_CHOICES": {
    "file": "src/domain/weights",
@@ -4023,14 +4037,14 @@
    "name": "BodyMap",
    "kind": "function",
    "exported": true,
-   "line": 68
+   "line": 67
   },
   "src/ui/components/BodyMap#Legend": {
    "file": "src/ui/components/BodyMap",
    "name": "Legend",
    "kind": "function",
    "exported": false,
-   "line": 169
+   "line": 168
   },
   "src/ui/components/ChoiceCard#costRu": {
    "file": "src/ui/components/ChoiceCard",
@@ -4970,103 +4984,96 @@
    "exported": false,
    "line": 45
   },
-  "src/ui/pages/Dashboard#ExtraSessionCard": {
-   "file": "src/ui/pages/Dashboard",
-   "name": "ExtraSessionCard",
-   "kind": "function",
-   "exported": false,
-   "line": 75
-  },
   "src/ui/pages/Dashboard#DashboardPage": {
    "file": "src/ui/pages/Dashboard",
    "name": "DashboardPage",
    "kind": "function",
    "exported": true,
-   "line": 101
+   "line": 71
   },
   "src/ui/pages/Dashboard#MuscleRow": {
    "file": "src/ui/pages/Dashboard",
    "name": "MuscleRow",
    "kind": "function",
    "exported": false,
-   "line": 193
+   "line": 162
   },
   "src/ui/pages/Dashboard#GROUP_TITLE": {
    "file": "src/ui/pages/Dashboard",
    "name": "GROUP_TITLE",
    "kind": "const",
    "exported": false,
-   "line": 223
+   "line": 195
   },
   "src/ui/pages/Dashboard#statusChip": {
    "file": "src/ui/pages/Dashboard",
    "name": "statusChip",
    "kind": "function",
    "exported": false,
-   "line": 230
+   "line": 202
   },
   "src/ui/pages/Dashboard#MuscleDetail": {
    "file": "src/ui/pages/Dashboard",
    "name": "MuscleDetail",
    "kind": "function",
    "exported": false,
-   "line": 239
+   "line": 211
   },
   "src/ui/pages/Dashboard#Fact": {
    "file": "src/ui/pages/Dashboard",
    "name": "Fact",
    "kind": "function",
    "exported": false,
-   "line": 286
+   "line": 264
   },
   "src/ui/pages/Dashboard#ADVICE_TONE": {
    "file": "src/ui/pages/Dashboard",
    "name": "ADVICE_TONE",
    "kind": "const",
    "exported": false,
-   "line": 297
+   "line": 275
   },
   "src/ui/pages/Dashboard#ADVICE_RANK": {
    "file": "src/ui/pages/Dashboard",
    "name": "ADVICE_RANK",
    "kind": "const",
    "exported": false,
-   "line": 298
+   "line": 276
   },
   "src/ui/pages/Dashboard#AdviceRow": {
    "file": "src/ui/pages/Dashboard",
    "name": "AdviceRow",
    "kind": "function",
    "exported": false,
-   "line": 302
+   "line": 280
   },
   "src/ui/pages/Dashboard#NextWeights": {
    "file": "src/ui/pages/Dashboard",
    "name": "NextWeights",
    "kind": "function",
    "exported": false,
-   "line": 323
+   "line": 301
   },
   "src/ui/pages/Dashboard#WeekStrip": {
    "file": "src/ui/pages/Dashboard",
    "name": "WeekStrip",
    "kind": "function",
    "exported": false,
-   "line": 347
+   "line": 325
   },
   "src/ui/pages/Dashboard#weekQualitySets": {
    "file": "src/ui/pages/Dashboard",
    "name": "weekQualitySets",
    "kind": "function",
    "exported": false,
-   "line": 379
+   "line": 357
   },
   "src/ui/pages/Dashboard#MoreDetails": {
    "file": "src/ui/pages/Dashboard",
    "name": "MoreDetails",
    "kind": "function",
    "exported": false,
-   "line": 383
+   "line": 361
   },
   "src/ui/pages/Equipment#KINDS": {
    "file": "src/ui/pages/Equipment",
@@ -7565,6 +7572,10 @@
   },
   {
    "from": "src/domain/analysis#displaySets",
+   "to": "src/ui/pages/Dashboard#MuscleDetail"
+  },
+  {
+   "from": "src/domain/analysis#displaySets",
    "to": "src/ui/pages/Dashboard#statusChip"
   },
   {
@@ -7604,8 +7615,16 @@
    "to": "src/domain/optimality#suggestNext"
   },
   {
+   "from": "src/domain/analysis#isOpen",
+   "to": "src/ui/pages/Dashboard#MuscleDetail"
+  },
+  {
    "from": "src/domain/analysis#mwTrendDeclining",
    "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/domain/analysis#needsWorkOn",
+   "to": "src/domain/sequence#checksFrom"
   },
   {
    "from": "src/domain/analysis#openOfShare",
@@ -7628,6 +7647,14 @@
    "to": "src/ui/pages/Train#TrainSession"
   },
   {
+   "from": "src/domain/analysis#shareDoneText",
+   "to": "src/domain/exerciseChoice#assessChoice"
+  },
+  {
+   "from": "src/domain/analysis#shareDoneText",
+   "to": "src/domain/optimality#optimality"
+  },
+  {
    "from": "src/domain/analysis#statusLabel",
    "to": "src/ui/pages/Muscles#MuscleCard"
   },
@@ -7642,6 +7669,10 @@
   {
    "from": "src/domain/analysis#todaySets",
    "to": "src/domain/analysis#weekGroups"
+  },
+  {
+   "from": "src/domain/analysis#todaySets",
+   "to": "src/ui/pages/Dashboard#MuscleDetail"
   },
   {
    "from": "src/domain/analysis#todaySets",
@@ -7893,6 +7924,10 @@
   },
   {
    "from": "src/domain/dates#addDays",
+   "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/domain/dates#addDays",
    "to": "src/domain/baseline#hypertrophyAssessment"
   },
   {
@@ -7925,6 +7960,10 @@
   },
   {
    "from": "src/domain/dates#addDays",
+   "to": "src/domain/pace#paceWindow"
+  },
+  {
+   "from": "src/domain/dates#addDays",
    "to": "src/domain/recovery#estimateRecovery"
   },
   {
@@ -7950,14 +7989,6 @@
   {
    "from": "src/domain/dates#addDays",
    "to": "src/domain/volumeResponse#volumeDecision"
-  },
-  {
-   "from": "src/domain/dates#addDays",
-   "to": "src/domain/weekPlan#laterUsualOffsets"
-  },
-  {
-   "from": "src/domain/dates#addDays",
-   "to": "src/domain/weekPlan#suggestExtraSession"
   },
   {
    "from": "src/domain/dates#addDays",
@@ -8002,10 +8033,6 @@
   {
    "from": "src/domain/dates#dayOfWeek",
    "to": "src/ui/pages/History#Calendar"
-  },
-  {
-   "from": "src/domain/dates#daysLeftInWeek",
-   "to": "src/domain/analysis#analyze"
   },
   {
    "from": "src/domain/dates#diffDays",
@@ -8129,10 +8156,6 @@
   },
   {
    "from": "src/domain/dates#diffDays",
-   "to": "src/domain/sequence#upcomingSessions"
-  },
-  {
-   "from": "src/domain/dates#diffDays",
    "to": "src/domain/targets#learningState"
   },
   {
@@ -8142,14 +8165,6 @@
   {
    "from": "src/domain/dates#diffDays",
    "to": "src/domain/volumeResponse#volumeDecision"
-  },
-  {
-   "from": "src/domain/dates#diffDays",
-   "to": "src/domain/weekPlan#laterUsualOffsets"
-  },
-  {
-   "from": "src/domain/dates#diffDays",
-   "to": "src/domain/weekPlan#suggestExtraSession"
   },
   {
    "from": "src/domain/dates#diffDays",
@@ -8217,11 +8232,15 @@
   },
   {
    "from": "src/domain/dates#formatDate",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
+   "to": "src/ui/pages/Dashboard#MovedCard"
   },
   {
    "from": "src/domain/dates#formatDate",
-   "to": "src/ui/pages/Dashboard#MovedCard"
+   "to": "src/ui/pages/Dashboard#MuscleDetail"
+  },
+  {
+   "from": "src/domain/dates#formatDate",
+   "to": "src/ui/pages/Dashboard#MuscleRow"
   },
   {
    "from": "src/domain/dates#formatDate",
@@ -8406,6 +8425,10 @@
   {
    "from": "src/domain/dates#weekStart",
    "to": "src/domain/dates#weekOf"
+  },
+  {
+   "from": "src/domain/dates#weekStart",
+   "to": "src/domain/pace#targetOnDay"
   },
   {
    "from": "src/domain/dates#workoutVirtualMs",
@@ -9805,10 +9828,6 @@
   },
   {
    "from": "src/domain/muscles#MUSCLE_BY_ID",
-   "to": "src/domain/analysis#analyze"
-  },
-  {
-   "from": "src/domain/muscles#MUSCLE_BY_ID",
    "to": "src/domain/exerciseChoice#sizeRank"
   },
   {
@@ -9974,6 +9993,10 @@
   {
    "from": "src/domain/muscles#muscleName",
    "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/domain/muscles#muscleName",
+   "to": "src/domain/analysis#shareDoneText"
   },
   {
    "from": "src/domain/muscles#muscleName",
@@ -10222,6 +10245,58 @@
   {
    "from": "src/domain/outcomes#softenedFrom",
    "to": "src/domain/sequence#keptOutcome"
+  },
+  {
+   "from": "src/domain/pace#PACE_AHEAD",
+   "to": "src/domain/pace#dueToday"
+  },
+  {
+   "from": "src/domain/pace#PACE_AHEAD",
+   "to": "src/domain/pace#step"
+  },
+  {
+   "from": "src/domain/pace#PACE_LOOKBACK_DAYS",
+   "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/domain/pace#balanceOn",
+   "to": "src/domain/analysis#needsWorkOn"
+  },
+  {
+   "from": "src/domain/pace#balanceOn",
+   "to": "src/domain/pace#daysUntilDue"
+  },
+  {
+   "from": "src/domain/pace#daysUntilDue",
+   "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/domain/pace#dueToday",
+   "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/domain/pace#dueToday",
+   "to": "src/domain/pace#daysUntilDue"
+  },
+  {
+   "from": "src/domain/pace#paceBalance",
+   "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/domain/pace#paceWindow",
+   "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/domain/pace#step",
+   "to": "src/domain/pace#balanceOn"
+  },
+  {
+   "from": "src/domain/pace#step",
+   "to": "src/domain/pace#paceBalance"
+  },
+  {
+   "from": "src/domain/pace#targetOnDay",
+   "to": "src/domain/analysis#analyze"
   },
   {
    "from": "src/domain/perception#BACKOFF_ALLOWANCE",
@@ -11485,10 +11560,6 @@
   },
   {
    "from": "src/domain/recovery#todayExtraH",
-   "to": "src/domain/analysis#analyze"
-  },
-  {
-   "from": "src/domain/recovery#todayExtraH",
    "to": "src/domain/sequence#checksFrom"
   },
   {
@@ -12312,18 +12383,6 @@
    "to": "src/domain/targets#computeTargets"
   },
   {
-   "from": "src/domain/weekPlan#EXTRA_MAX_MUSCLES",
-   "to": "src/domain/weekPlan#suggestExtraSession"
-  },
-  {
-   "from": "src/domain/weekPlan#EXTRA_MIN_ONE",
-   "to": "src/domain/weekPlan#suggestExtraSession"
-  },
-  {
-   "from": "src/domain/weekPlan#EXTRA_MIN_TOTAL",
-   "to": "src/domain/weekPlan#suggestExtraSession"
-  },
-  {
    "from": "src/domain/weekPlan#USUAL_DAY_SHARE",
    "to": "src/domain/weekPlan#usualTrainingDays"
   },
@@ -12334,34 +12393,6 @@
   {
    "from": "src/domain/weekPlan#USUAL_MIN_WEEKS",
    "to": "src/domain/weekPlan#usualTrainingDays"
-  },
-  {
-   "from": "src/domain/weekPlan#bestLater",
-   "to": "src/domain/weekPlan#fitToday"
-  },
-  {
-   "from": "src/domain/weekPlan#bestLater",
-   "to": "src/domain/weekPlan#suggestExtraSession"
-  },
-  {
-   "from": "src/domain/weekPlan#fitToday",
-   "to": "src/domain/analysis#analyze"
-  },
-  {
-   "from": "src/domain/weekPlan#laterUsualOffsets",
-   "to": "src/domain/analysis#analyze"
-  },
-  {
-   "from": "src/domain/weekPlan#round1",
-   "to": "src/domain/weekPlan#fitToday"
-  },
-  {
-   "from": "src/domain/weekPlan#roundHalf",
-   "to": "src/domain/weekPlan#fitToday"
-  },
-  {
-   "from": "src/domain/weekPlan#roundHalf",
-   "to": "src/domain/weekPlan#suggestExtraSession"
   },
   {
    "from": "src/domain/weekPlan#sessionWindowH",
@@ -12376,28 +12407,12 @@
    "to": "src/domain/sequence#issuesIfDoneOn"
   },
   {
-   "from": "src/domain/weekPlan#sessionWindowH",
-   "to": "src/domain/weekPlan#bestLater"
-  },
-  {
-   "from": "src/domain/weekPlan#suggestExtraSession",
-   "to": "src/domain/analysis#analyze"
-  },
-  {
    "from": "src/domain/weekPlan#usualTrainingDays",
    "to": "src/domain/analysis#analyze"
   },
   {
    "from": "src/domain/weekPlan#weekdayOf",
    "to": "src/domain/sequence#upcomingSessions"
-  },
-  {
-   "from": "src/domain/weekPlan#weekdayOf",
-   "to": "src/domain/weekPlan#laterUsualOffsets"
-  },
-  {
-   "from": "src/domain/weekPlan#weekdayOf",
-   "to": "src/domain/weekPlan#suggestExtraSession"
   },
   {
    "from": "src/domain/weekPlan#weekdayOf",
@@ -12546,6 +12561,10 @@
   {
    "from": "src/i18n/core#L",
    "to": "src/domain/analysis#setsLeftTodayText"
+  },
+  {
+   "from": "src/i18n/core#L",
+   "to": "src/domain/analysis#shareDoneText"
   },
   {
    "from": "src/i18n/core#L",
@@ -12882,10 +12901,6 @@
   {
    "from": "src/i18n/core#L",
    "to": "src/domain/volumeResponse#volumeDecision"
-  },
-  {
-   "from": "src/i18n/core#L",
-   "to": "src/domain/weekPlan#suggestExtraSession"
   },
   {
    "from": "src/i18n/core#L",
@@ -13333,6 +13348,10 @@
   },
   {
    "from": "src/i18n/core#ruPlural",
+   "to": "src/domain/analysis#analyze"
+  },
+  {
+   "from": "src/i18n/core#ruPlural",
    "to": "src/domain/exerciseChoice#ruSets"
   },
   {
@@ -13650,10 +13669,6 @@
   {
    "from": "src/i18n/index#L",
    "to": "src/ui/pages/Dashboard#DashboardPage"
-  },
-  {
-   "from": "src/i18n/index#L",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
   },
   {
    "from": "src/i18n/index#L",
@@ -14457,10 +14472,6 @@
   },
   {
    "from": "src/i18n/index#num",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
-  },
-  {
-   "from": "src/i18n/index#num",
    "to": "src/ui/pages/Equipment#EquipmentDetail"
   },
   {
@@ -14566,10 +14577,6 @@
   {
    "from": "src/i18n/index#ruPlural",
    "to": "src/ui/pages/Body#MiniTrends"
-  },
-  {
-   "from": "src/i18n/index#ruPlural",
-   "to": "src/ui/pages/Dashboard#DashboardPage"
   },
   {
    "from": "src/i18n/index#ruPlural",
@@ -15193,10 +15200,6 @@
   },
   {
    "from": "src/lib/store#store",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
-  },
-  {
-   "from": "src/lib/store#store",
    "to": "src/ui/pages/Dashboard#MovedCard"
   },
   {
@@ -15366,10 +15369,6 @@
   {
    "from": "src/lib/store#useData",
    "to": "src/ui/pages/Dashboard#DashboardPage"
-  },
-  {
-   "from": "src/lib/store#useData",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
   },
   {
    "from": "src/lib/store#useData",
@@ -16797,10 +16796,6 @@
   },
   {
    "from": "src/ui/components/ui#Button",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
-  },
-  {
-   "from": "src/ui/components/ui#Button",
    "to": "src/ui/pages/Dashboard#MovedCard"
   },
   {
@@ -16962,10 +16957,6 @@
   {
    "from": "src/ui/components/ui#Callout",
    "to": "src/ui/pages/Dashboard#DashboardPage"
-  },
-  {
-   "from": "src/ui/components/ui#Callout",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
   },
   {
    "from": "src/ui/components/ui#Callout",
@@ -18881,10 +18872,6 @@
   },
   {
    "from": "src/ui/components/ui#undoToast",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
-  },
-  {
-   "from": "src/ui/components/ui#undoToast",
    "to": "src/ui/pages/Dashboard#MovedCard"
   },
   {
@@ -18946,10 +18933,6 @@
   {
    "from": "src/ui/hooks#useAnalysis",
    "to": "src/ui/pages/Dashboard#DashboardPage"
-  },
-  {
-   "from": "src/ui/hooks#useAnalysis",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
   },
   {
    "from": "src/ui/hooks#useAnalysis",
@@ -19198,10 +19181,6 @@
   {
    "from": "src/ui/hooks#useNames",
    "to": "src/ui/pages/Dashboard#AdviceRow"
-  },
-  {
-   "from": "src/ui/hooks#useNames",
-   "to": "src/ui/pages/Dashboard#ExtraSessionCard"
   },
   {
    "from": "src/ui/hooks#useNames",
@@ -19454,10 +19433,6 @@
   {
    "from": "src/ui/pages/Dashboard#AdviceRow",
    "to": "src/ui/pages/Dashboard#NextWeights"
-  },
-  {
-   "from": "src/ui/pages/Dashboard#ExtraSessionCard",
-   "to": "src/ui/pages/Dashboard#DashboardPage"
   },
   {
    "from": "src/ui/pages/Dashboard#Fact",

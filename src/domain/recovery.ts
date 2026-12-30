@@ -89,8 +89,8 @@ export interface WindowInputs {
 }
 
 /**
- * The recovery window of one session for one muscle — ONE formula for the recovery screen, the next-session checks and
- * the week fit (owner 2026-11-24): base by effective sets; + 12 h large muscle after > 9 sets; + 12 h for ≥ 2 sets to
+ * The recovery window of one session for one muscle — ONE formula for the recovery screen, the next-session
+ * checks (owner 2026-11-24): base by effective sets; + 12 h large muscle after > 9 sets; + 12 h for ≥ 2 sets to
  * failure (Morán-Navarro 2017, acute); + 12 h exercise new in 3 weeks; soreness ≥ 2 + 12 h, ≥ 3 + 24 h; sleep < 6 h
  * + 12 h; fatigue ≥ 4 + 12 h. All numbers are heuristics (rule recovery_windows).
  */
@@ -270,7 +270,7 @@ export function estimateRecovery(data: AppData, registry: Registry, nowVirtualMs
       if (maxFatigue != null && maxFatigue >= 4) {
         factors.push(L(`High reported fatigue (${maxFatigue}/5): +12 h.`, `Высокая отмеченная усталость (${maxFatigue}/5): +12 ч.`));
       }
-      // ONE formula for the window (the forward checks and the week fit use it too — owner 2026-11-24).
+      // ONE formula for the window (the forward checks use it too — owner 2026-11-24).
       window = windowHours({ sets: last.sets, large: MUSCLE_BY_ID[m].size === 'large', failureSets, novel: !!novel.length && data.workouts.some((o) => o.date < lastDate), soreness, avgSleep, maxFatigue });
       return { endedAt, src, hoursSince, endedHHMM, window, factors };
     };

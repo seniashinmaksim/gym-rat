@@ -145,14 +145,16 @@ describe('history invariants', () => {
     }), cfg(100));
   });
 
-  it('a new week resets counters but never deletes recovery history', () => {
+  it('midnight on Sunday only drops the day that leaves the 7 days; recovery history stays', () => {
     fc.assert(fc.property(historyArb, (ws) => {
       const d = data(ws.filter((w) => w.date <= '2026-11-01'));
       if (!d.workouts.length) return;
       const sun = analyze(d, new Date('2026-11-01T23:59:00Z'));
       const mon = analyze(d, new Date('2026-11-02T00:01:00Z'));
       for (const m of mon.muscles) {
-        expect(m.completed).toBe(0);
+        const before = sun.muscles.find((x) => x.muscle === m.muscle)!.completed;
+        expect(m.completed).toBeLessThanOrEqual(before + 1e-9);
+        if (!d.workouts.some((w) => w.date === '2026-10-26')) expect(m.completed).toBeCloseTo(before, 6);
         expect(mon.recovery[m.muscle].lastStimulusDate).toBe(sun.recovery[m.muscle].lastStimulusDate);
       }
       expect(mon.weeks.flatMap((b) => b.workouts).length).toBe(d.workouts.length);

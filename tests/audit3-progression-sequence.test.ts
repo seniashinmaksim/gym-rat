@@ -19,7 +19,7 @@ import { classifyTrend, comparableSessions, epley, sessionPerf, stepLoad, sugges
 import { isShortRest, usualRestSec } from '../src/domain/rest';
 import { activeMoves, addMoves, forwardChecks, keptOutcome, movePartners, usualSetCount } from '../src/domain/sequence';
 import type { ExerciseTarget, PlannedMove, Workout, WorkoutExercise, WorkoutSet } from '../src/domain/types';
-import { fitToday, sessionWindowH, usualTrainingDays } from '../src/domain/weekPlan';
+import { sessionWindowH, usualTrainingDays } from '../src/domain/weekPlan';
 import { setLang } from '../src/i18n/core';
 import { data, ex, set, workout } from './fixtures';
 
@@ -421,30 +421,7 @@ describe('3a. usual days', () => {
   });
 });
 
-describe('3b. recovery-aware share of today (windows 24 / 36 / 48 / 60 h, 6 h tolerance)', () => {
-  const F = { large: false, toleranceH: 6 };
-  it('6 left, even share 3, next usual day in 2 days: 3 today (24 h window) + 3 then → fits', () => {
-    expect(fitToday({ ...F, remaining: 6, cap: 6, base: 3, later: [2] })).toEqual({ share: 3, reachable: 6, shortBy: 0, raised: false });
-  });
-  it('tolerance boundary: a 30 h window (24 + 6 known today) leaves exactly 6 h at tomorrow\'s session → tomorrow still counts', () => {
-    expect(fitToday({ ...F, remaining: 6, cap: 3, base: 3, later: [1], todayExtraH: 6 })).toMatchObject({ share: 3, shortBy: 0 });
-  });
-  // FORMULA CHOICE: 8 left, even share 4, next usual day TOMORROW. 4–6 sets → 36 h → tomorrow held; the search goes UP
-  // first, so the answer is "all 8 today" although 3 today (24 h) + 5 tomorrow also completes the week with less in one session.
-  it('RESOLVED (owner 2026-11-25): the share closest to the even one that finishes the week - 3 today + 5 tomorrow, not 8 today', () => {
-    // 8 left, even share 4, tomorrow the only later day: 4 today -> 36 h -> tomorrow held; 5 -> 36 h -> held; 3 -> 24 h -> tomorrow takes 5.
-    expect(fitToday({ ...F, remaining: 8, cap: 10, base: 4, later: [1] })).toMatchObject({ share: 3, shortBy: 0, raised: false });
-  });
-  // CODE WRONG AT HEAD a8dbca5 (weekPlan.ts:124), FIXED in the uncommitted working tree of 2026-11-25: the downward search
-  // dropped `todayExtraH`. 12 left, cap 7, even share 6, next usual day tomorrow, +12 h known today (e.g. ≥ 2 failure sets).
-  // Upward: 6 → 36 + 12 = 48 h, 7 → 48 + 12 = 60 h: tomorrow is held → 6, 7. Downward WITH the 12 h: 3 sets → 24 + 12 =
-  // 36 h → 24 h < 36 − 6 → tomorrow is held as well → nothing beats 7 today (reachable 7, short by 5). HEAD forgot the
-  // 12 h there, saw a 24 h window and answered { share: 3, reachable: 10, shortBy: 2 } ("3 today + 7 tomorrow").
-  it('the smaller-share search keeps the hours already known to lengthen today\'s window (wrong at HEAD, fixed in the working tree)', () => {
-    expect(fitToday({ ...F, remaining: 12, cap: 7, base: 6, later: [1], todayExtraH: 12 })).toEqual({ share: 7, reachable: 7, shortBy: 5, raised: true });
-    // without the extra hours the smaller share is right: 3 today (24 h) + 7 tomorrow = 10 of 12
-    expect(fitToday({ ...F, remaining: 12, cap: 7, base: 6, later: [1] })).toEqual({ share: 3, reachable: 10, shortBy: 2, raised: false });
-  });
+describe('3b. windows of planned sessions (24 / 36 / 48 / 60 h, 6 h tolerance)', () => {
   // RISK → reproduced as arithmetic: sessions are assumed at the same time of day (gaps are multiples of 24 h) and every
   // window is a multiple of 12 h, so the hours left at an upcoming session are a multiple of 12: either ≤ 0 (nothing) or
   // ≥ 12 (a limit). "Less than 12 h = a tip" (CLAUDE.md §N) can never come from the hours; tips only come from softening.
@@ -498,7 +475,10 @@ describe('3c. forward checks (Monday → Tuesday, 24 h)', () => {
   // Both definitions apply; the code (sequence.ts:184–188) looks for the interference first and stops, so the finding is
   // "interference" and CAN be softened by "Keep today" habits. Expected by the doc: the recovery limit. Actual: interference.
   it('FIXED (third analysis): an open window before a session that trains the muscle directly is reported as a recovery limit', () => {
-    const { d, a, w } = setup(usualWeeks(() => [bench(3)]));
+    // A target of 20 (one session = 10) leaves sets due on Tuesday; at the usual target this routine is ahead of its pace.
+    const { d: d0, w } = setup(usualWeeks(() => [bench(3)]));
+    const d = { ...d0, settings: { ...d0.settings, targetOverrides: { chest: { min: 6, preferred: 20, max: 24 } } } };
+    const a = analyze(d, NOW);
     const f = forwardChecks({ data: d, analysis: a, workout: w, exerciseId: 'pec_deck', sets: 4 });
     expect(f[0]).toMatchObject({ severity: 'limit', date: '2026-11-17', muscle: 'chest', affectsExerciseId: 'barbell_bench_press', hoursLeft: 12 });
     expect(f[0].check).toBe('recovery');

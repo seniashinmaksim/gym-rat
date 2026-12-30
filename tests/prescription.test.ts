@@ -237,7 +237,7 @@ describe('set count from the remaining weekly volume', () => {
     expect(p.sets).toHaveLength(p.setCount);
   });
   it('minus what earlier exercises already gave that muscle in this session (done sets only)', () => {
-    const d = appData(ws, { targets: { chest: { min: 2, preferred: 4, max: 8 } } });
+    const d = appData(ws, { targets: { chest: { min: 2, preferred: 6, max: 18 } } });
     const alone = run(d, live([ex('pec_deck', [], 'pd_a')]));
     const after = run(d, live([ex('machine_chest_press', [set(60, 10, 2), set(60, 9, 2)]), ex('pec_deck', [], 'pd_a')]), 1);
     expect(after.setCount).toBe(alone.setCount - 2);

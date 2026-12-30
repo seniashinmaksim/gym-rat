@@ -17,7 +17,7 @@ import { useAnalysis, useNames } from '../hooks';
 import { L, byLang, num, ruPlural } from '../../i18n';
 
 const STATUS_TONE: Record<WeekStatus, 'good' | 'violet' | 'info' | 'warn' | 'bad' | 'neutral'> = {
-  done: 'good', over: 'violet', on_track: 'info', behind: 'warn', at_risk: 'bad', no_data: 'neutral',
+  done: 'good', over: 'violet', on_track: 'info', behind: 'warn', no_data: 'neutral',
 };
 
 const GROUP_COLORS: Record<string, string> = { push: '#14b8a6', pull: '#0ea5e9', arms: '#8b5cf6', legs: '#f59e0b', core: '#f43f5e' };
@@ -52,12 +52,12 @@ export function MusclesPage() {
     return { eff, remaining, met, uncertain };
   }, [a.muscles]);
 
-  const weekLabel = `${formatDate(a.week.start, { day: 'numeric', month: 'short' })} – ${formatDate(a.week.end, { day: 'numeric', month: 'short' })}`;
+  const weekLabel = `${formatDate(a.window.start, { day: 'numeric', month: 'short' })} – ${formatDate(a.window.end, { day: 'numeric', month: 'short' })}`;
 
   return (
     <Page
       title={L('Muscle analytics', 'Аналитика по мышцам')}
-      subtitle={<>{L(`Week ${weekLabel} · ${a.sessionsThisWeek} session${a.sessionsThisWeek === 1 ? '' : 's'} · ${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'} left`, `Неделя ${weekLabel} · ${a.sessionsThisWeek} ${ruPlural(a.sessionsThisWeek, 'тренировка', 'тренировки', 'тренировок')} · ${ruPlural(a.daysLeft, 'остался', 'осталось', 'осталось')} ${a.daysLeft} ${ruPlural(a.daysLeft, 'день', 'дня', 'дней')}`)}</>}
+      subtitle={<>{L(`Last 7 days, ${weekLabel} · ${a.sessionsInWindow} workout${a.sessionsInWindow === 1 ? '' : 's'}`, `Последние 7 дней, ${weekLabel} · ${a.sessionsInWindow} ${ruPlural(a.sessionsInWindow, 'тренировка', 'тренировки', 'тренировок')}`)}</>}
       actions={<Segmented<SortKey> size="sm" value={sort} onChange={setSort} options={[{ value: 'remaining', label: L('Most remaining', 'Больше осталось') }, { value: 'pct', label: L('Least done', 'Меньше сделано') }, { value: 'name', label: L('A–Z', 'А–Я') }]} />}
     >
       {a.learning.active && (
@@ -65,7 +65,7 @@ export function MusclesPage() {
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={L('Effective sets', 'Эфф. подходы')} value={fmt(totals.eff)} sub={L('all muscles, this week', 'все мышцы, эта неделя')} />
+        <Stat label={L('Effective sets', 'Эфф. подходы')} value={fmt(totals.eff)} sub={L('all muscles, last 7 days', 'все мышцы, 7 дней')} />
         <Stat label={L('Remaining', 'Осталось')} value={fmt(totals.remaining)} sub={L('to preferred targets', 'до недельных целей')} tone={totals.remaining > 0 ? 'warn' : 'good'} />
         <Stat label={L('Targets met', 'Цели выполнены')} value={`${totals.met}/${a.muscles.length}`} sub={L('muscles at or above target', 'мышц на цели или выше')} tone={totals.met === a.muscles.length ? 'good' : undefined} />
         <Stat label={L('Uncertain', 'Под вопросом')} value={fmt(totals.uncertain)} sub={L('effective sets lacking RIR', 'эфф. подходы без RIR')} tone={totals.uncertain > 0 ? 'warn' : undefined} />
@@ -213,11 +213,11 @@ function RegionCard() {
   const share = (v: number) => (chest > 0 ? Math.round((v / chest) * 100) : 0);
   return (
     <Card>
-      <CardTitle hint={L("Upper and lower chest are regions of one muscle (pectoralis major), not separate muscles, so they have no targets of their own. Shown as a share of this week's chest work. Shares can overlap or add up to under 100% because flat work spreads across the whole muscle.", 'Верх и низ груди — участки одной мышцы (большой грудной), а не отдельные мышцы, поэтому своих целей у них нет. Показаны как доля работы на грудь за эту неделю. Доли могут пересекаться или давать в сумме меньше 100%, потому что работа на горизонтальной скамье распределяется по всей мышце.')}>
+      <CardTitle hint={L("Upper and lower chest are regions of one muscle (pectoralis major), not separate muscles, so they have no targets of their own. Shown as a share of the last 7 days' chest work. Shares can overlap or add up to under 100% because flat work spreads across the whole muscle.", 'Верх и низ груди — участки одной мышцы (большой грудной), а не отдельные мышцы, поэтому своих целей у них нет. Показаны как доля работы на грудь за последние 7 дней. Доли могут пересекаться или давать в сумме меньше 100%, потому что работа на горизонтальной скамье распределяется по всей мышце.')}>
         {L('Chest regional emphasis', 'Акцент по участкам груди')}
       </CardTitle>
       {chest <= 0 ? (
-        <p className="text-sm text-ink-500">{L('No chest work logged this week yet.', 'На этой неделе работы на грудь пока нет.')}</p>
+        <p className="text-sm text-ink-500">{L('No chest work in the last 7 days.', 'За последние 7 дней работы на грудь нет.')}</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {[{ k: L('Upper chest emphasis', 'Акцент на верх груди'), v: up }, { k: L('Lower chest emphasis', 'Акцент на низ груди'), v: low }].map(({ k, v }) => (

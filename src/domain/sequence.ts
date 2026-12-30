@@ -20,7 +20,7 @@ import { addDays, diffDays, formatDate } from './dates';
 import { fatigueCostOf } from './fatigue';
 import { L, getLang, ruPlural } from '../i18n/core';
 import { MUSCLE_BY_ID, muscleName } from './muscles';
-import { RECOVERY_TOLERANCE_H, type analyze } from './analysis';
+import { needsWorkOn, RECOVERY_TOLERANCE_H, type analyze } from './analysis';
 import { todayExtraH } from './recovery';
 import { resolveCoefficients, MACHINE_KINDS } from './registry';
 import type { MuscleId, PlannedMove, Variation, Workout } from './types';
@@ -65,15 +65,14 @@ function priorityOf(data: AppData, analysis: Analysis, exerciseId: string, varia
 }
 
 /**
- * The owner's next usual sessions: the later usual days of this week and the first usual day of next week, each with
+ * The owner's next usual sessions: the usual days within the next 7 days, each with
  * the exercises usually done on that weekday (in ≥ half of the last ≤ 8 sessions on it), in their usual order.
  */
 export function upcomingSessions(data: AppData, analysis: Analysis): UpcomingSession[] {
   const usual = analysis.usualDays;
   if (!usual) return [];
   const dates: string[] = [];
-  for (let d = 1; d <= diffDays(analysis.week.end, analysis.today); d++) { const x = addDays(analysis.today, d); if (usual.includes(weekdayOf(x))) dates.push(x); }
-  for (let d = 1; d <= 7; d++) { const x = addDays(analysis.week.end, d); if (usual.includes(weekdayOf(x))) { dates.push(x); break; } }
+  for (let d = 1; d <= 7; d++) { const x = addDays(analysis.today, d); if (usual.includes(weekdayOf(x))) dates.push(x); }
   const past = data.workouts.filter((w) => w.date < analysis.today).sort((a, b) => a.date.localeCompare(b.date));
   return dates.map((date) => {
     const same = past.filter((w) => weekdayOf(w.date) === weekdayOf(date)).slice(-8);
@@ -169,7 +168,8 @@ function doneToday(input: Pick<ForwardInput, 'workout' | 'analysis' | 'data'>): 
 /** The forward checks of one exercise placed on `fromDate` with `load` effective sets per muscle (done that day incl. it). */
 function checksFrom(input: ForwardInput, sessions: UpcomingSession[], fromDate: string, load: Partial<Record<MuscleId, number>>, direct: MuscleId[], added: Partial<Record<MuscleId, number>> = load): Omit<ForwardFinding, 'text'>[] {
   const out: Omit<ForwardFinding, 'text'>[] = [];
-  const weekLeft = (m: MuscleId) => input.analysis.muscles.find((x) => x.muscle === m)?.remainingToPreferred ?? 0;
+  // Will the muscle need work on that day (daily pace, with today's sets spent)? Not "is the calendar week met".
+  const needed = (m: MuscleId, date: string) => { const x = input.analysis.muscles.find((y) => y.muscle === m); return !!x && needsWorkOn(x, added[m] ?? 0, diffDays(date, input.analysis.today), diffDays(fromDate, input.analysis.today)); };
   for (const m of direct) {
     const eff = load[m] ?? 0;
     // The same window as the recovery screen (owner 2026-11-24): base + what is already known today.
@@ -181,11 +181,10 @@ function checksFrom(input: ForwardInput, sessions: UpcomingSession[], fromDate: 
       if (gap >= window - RECOVERY_TOLERANCE_H) break; // later sessions are further away still
       const left = window - gap;
       const severity = left >= LIMIT_HOURS_LEFT ? 'limit' as const : 'recommendation' as const;
-      // A session that trains the muscle DIRECTLY while its week is not met is a recovery limit — checked first, because
+      // A session that trains the muscle DIRECTLY while sets will be due for it that day is a recovery limit — checked first, because
       // it is never softened by habits (§N); interference (a high-priority exercise using it at ≥ 0.5) otherwise.
       const q = s.exercises.find((e) => (e.contributions[m] ?? 0) >= DIRECT_COEF);
-      // remainingToPreferred already includes today's done sets: subtract only what comes on top; next week resets.
-      if (q && s.date <= input.analysis.week.end && weekLeft(m) - (added[m] ?? 0) > 0.5) { out.push({ check: 'recovery', severity, date: s.date, muscle: m, affectsExerciseId: q.exerciseId, hoursLeft: Math.round(left) }); break; }
+      if (q && needed(m, s.date)) { out.push({ check: 'recovery', severity, date: s.date, muscle: m, affectsExerciseId: q.exerciseId, hoursLeft: Math.round(left) }); break; }
       const p = s.exercises.find((e) => e.priority === 'high' && (e.contributions[m] ?? 0) >= INTERFERENCE_MIN_COEF);
       if (p) { out.push({ check: 'interference', severity, date: s.date, muscle: m, affectsExerciseId: p.exerciseId, hoursLeft: Math.round(left) }); break; }
     }

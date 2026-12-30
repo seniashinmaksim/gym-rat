@@ -95,15 +95,12 @@ describe('A-4 a workout counts as "trained today" only with a performed set', ()
     const none = analyze(data(earlier), noon('2026-11-22'));
     for (const a of [today([]), today([ex('pec_deck', [])]), today([ex('pec_deck', [set(60, 12, null, { planned: true })])])]) {
       expect(a.trainedToday).toBe(false);
-      expect(a.expectedRemainingSessions).toBe(none.expectedRemainingSessions);
       expect(muscle(a, 'chest').status).toBe(muscle(none, 'chest').status);
     }
-    expect(none.expectedRemainingSessions).toBe(1);
   });
-  it('one performed set → trained today (no further session expected this week)', () => {
+  it('one performed set → trained today', () => {
     const a = today([ex('pec_deck', [set(60, 12, 2)])]);
     expect(a.trainedToday).toBe(true);
-    expect(a.expectedRemainingSessions).toBe(0);
   });
 });
 
@@ -189,8 +186,9 @@ describe('A-12 "Target met" and the status agree just below the target', () => {
   it('11.9 of 12 effective sets (0 left after rounding to half sets) → done', () => {
     // 6 + 5 sets at RIR 2 (credit 1) + one at RIR 4 (0.6) + one at RIR 5 (0.3) = 11.9.
     const ws = [
-      workout('2026-11-16', [ex('pec_deck', many(6, 60, 12))]),
-      workout('2026-11-18', [ex('pec_deck', many(5, 60, 12))]),
+      // Pace (12 / 7 = 1.71 a day, one session = 7): 7 − 6 + 1.71 = 2.71; − 5 + 1.71 = −0.57; − 0.9 + 1.71 = 0.24 → nothing due.
+      workout('2026-11-18', [ex('pec_deck', many(6, 60, 12))]),
+      workout('2026-11-19', [ex('pec_deck', many(5, 60, 12))]),
       workout('2026-11-20', [ex('pec_deck', [set(60, 12, 4), set(60, 12, 5)])]),
     ];
     const d = data(ws);
@@ -201,13 +199,13 @@ describe('A-12 "Target met" and the status agree just below the target', () => {
     expect(c.status).toBe('done');
     expect(c.todayNote).toBe('Target met');
   });
-  it('11.5 of 12 (0.5 left) stays "on track"', () => {
-    const ws = [workout('2026-11-16', [ex('pec_deck', many(6, 60, 12))]), workout('2026-11-18', [ex('pec_deck', many(5, 60, 12))]), workout('2026-11-20', [ex('pec_deck', [set(60, 12, 4, { rom: 'partial' })])])];
+  it('11.5 of 12 stays "on track"; the pace asks for one set', () => {
+    const ws = [workout('2026-11-18', [ex('pec_deck', many(6, 60, 12))]), workout('2026-11-19', [ex('pec_deck', many(5, 60, 12))]), workout('2026-11-20', [ex('pec_deck', [set(60, 12, 4, { rom: 'partial' })])])];
     const d = data(ws);
     d.settings = { ...d.settings, targetOverrides: { chest: { min: 6, preferred: 12, max: 18 } } };
     const c = muscle(analyze(d, noon('2026-11-21')), 'chest');
     expect(c.completed).toBe(11.48); // 11 + 0.6 × 0.8
-    expect(c.remainingToPreferred).toBe(0.5);
+    expect(c.remainingToPreferred).toBe(1); // −0.57 − 0.48 + 1.71 = 0.66 → 1 due (more than the 0.5 left of 12)
     expect(c.status).toBe('on_track');
   });
 });
@@ -525,11 +523,12 @@ describe('C-5 the usual session size pairs left and right', () => {
 
 describe('C-7 "left today" is one formula', () => {
   it('share 4, done 3.75 → 0 left on the Week screen and on the choice card (not 0.5)', () => {
-    // Chest target 12. Mon + Wed: 4 pec-deck sets each (8). Sunday: 4 left ÷ 1 session → share 4.
+    // Chest target 9 (1.29 a day, one session = 5). Mon + Fri: 4 pec-deck sets each. Owed on Friday 5 → 5 − 4 + 1.29 = 2.29,
+    // Sunday 3.57 → share 4.
     // Sunday so far: 3 pec-deck sets (3.0) + 1 close-grip bench set (chest 0.75) = 3.75.
     const todayW = workout('2026-11-22', [ex('pec_deck', many(3, 60, 12)), ex('close_grip_bench', [set(60, 8, 2)])], { startTime: '10:00' });
-    const d = data([workout('2026-11-16', [ex('pec_deck', many(4, 60, 12))]), workout('2026-11-18', [ex('pec_deck', many(4, 60, 12))]), todayW]);
-    d.settings = { ...d.settings, targetOverrides: { chest: { min: 6, preferred: 12, max: 18 } } };
+    const d = data([workout('2026-11-16', [ex('pec_deck', many(4, 60, 12))]), workout('2026-11-20', [ex('pec_deck', many(4, 60, 12))]), todayW]);
+    d.settings = { ...d.settings, targetOverrides: { chest: { min: 4, preferred: 9, max: 18 } } };
     const a = analyze(d, noon('2026-11-22'));
     const c = muscle(a, 'chest');
     expect([c.todayShare, c.doneToday, c.todayLeft]).toEqual([4, 3.75, 0]);

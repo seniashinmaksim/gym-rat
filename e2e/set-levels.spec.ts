@@ -16,10 +16,10 @@ const BACKUP_PW = 'synthetic-e2e-backup-12';
 const ROOT = path.join('test-artifacts', 'set-levels');
 const BACKUP = path.join(ROOT, 'synthetic.gymrat-backup.json');
 const DATA = dataQualityHistory({ sessions: 12 });
-const NOW = dayAfterLast(DATA, 5); // two days after that Monday: a real plan is open
-const today = NOW.toISOString().slice(0, 10);
-const monday = (() => { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
-// This week already: 20 triceps sets (a lot), 5 chest sets (growing), 2 abs sets (below minimum).
+const NOW = dayAfterLast(DATA, 9); // the history has left the last 7 days
+const iso = (back: number) => new Date(NOW.getTime() - back * 86_400_000).toISOString().slice(0, 10);
+const monday = iso(2);
+// In the last 7 days: 20 triceps sets (a lot), 5 chest sets (growing), 2 abs sets (below minimum).
 DATA.workouts.push(workout(monday, [
   ex('triceps_pushdown_rope', Array.from({ length: 20 }, () => set(20, 12, 2))),
   ex('pec_deck', Array.from({ length: 5 }, () => set(50, 12, 2))),
@@ -51,6 +51,15 @@ for (const lang of ['en', 'ru'] as const) {
     await expect(row(page, 'chest').getByTestId('set-level')).toHaveText(t('Growing', 'Растёт'));
     await expect(row(page, 'chest').getByTestId('done-target')).toContainText('5 / 9');
     await expect(row(page, 'abs').getByTestId('set-level')).toHaveText(t('Below minimum', 'Ниже минимума'));
+
+    // The sliding week: the last 7 days, today included — no "days left", no Monday reset.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('Last 7 days', 'Последние 7 дней'));
+    await row(page, 'chest').getByRole('button').first().click();
+    await expect(row(page, 'chest').getByTestId('window-note')).toContainText(t('5 of them leave the 7 days on', '5 из них выйдут из 7 дней'));
+    // Listed under "Next time" (no room today): the details say so instead of "Today ≈ 3".
+    await expect(row(page, 'chest')).toContainText(t("3 due now; today's workout has room for none.", 'Пора сделать 3; в сегодняшнюю тренировку не помещается.'));
+    await row(page, 'chest').screenshot({ path: path.join(ROOT, `chest-${lang}.png`) });
+    await row(page, 'chest').getByRole('button').first().click();
 
     // The size was filled once from the usual workouts and is shown on the plan card; the plan stays inside it.
     const size = page.getByTestId('workout-size');

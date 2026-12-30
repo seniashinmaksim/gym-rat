@@ -42,9 +42,9 @@ async function shot(page: Page, project: string, name: string, full = false) {
   await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: full });
 }
 
-async function setup(page: Page) {
+async function setup(page: Page, now = NOW) {
   await useLang(page, 'en');
-  await page.clock.install({ time: NOW });
+  await page.clock.install({ time: now });
   await createVault(page, VAULT_PW);
   await restoreBackup(page, BACKUP, BACKUP_PW);
 }
@@ -280,7 +280,7 @@ test('rest screen: the top bar stays tappable once the target is reached', async
   // screen; the centred ring overlapped the top bar (← overview and ⋯ could not be tapped), hid the set line and
   // pushed −15 / +15 onto "HOW WAS IT?". Fixed in the app (ring now ≤ 36vh) while this suite was rewritten.
   test.setTimeout(240_000);
-  await setup(page);
+  await setup(page, dayAfterLast(DATA, 9)); // chest is due (3 days after the last workout it is still ahead of its pace)
   await startWith(page, 'pec deck', /^Pec deck/);
   for (let i = 0; i < 8; i++) {
     if (i) await nextSet(page);

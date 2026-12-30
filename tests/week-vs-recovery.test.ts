@@ -1,5 +1,5 @@
 /**
- * "Weekly volume resets. Training history does not. Recovery does not."
+ * The report week changes on Monday; the 7-day count, the history and recovery do not reset (owner 2026-12-30).
  * Synthetic data, timezone UTC, week starts Monday. 2026-11-21 is a Saturday, 2026-11-23 a Monday.
  */
 import { describe, expect, it } from 'vitest';
@@ -11,13 +11,16 @@ const heavyChestSat = workout('2026-11-21', [ex('pec_deck', Array.from({ length:
 const chest = (ws = [heavyChestSat], now = '2026-11-23T08:00:00Z') => analyze(data(ws), new Date(now));
 
 describe('weekly reporting period', () => {
-  it('Monday 00:00 starts a new week: counters at 0, last week still in the history, nothing deleted', () => {
+  it('Monday 00:00 starts a new report week; the 7-day count stays until its own day leaves', () => {
     const sun = chest([heavyChestSat], '2026-11-22T23:59:00Z');
     expect(sun.week.start).toBe('2026-11-16');
     expect(sun.muscles.find((m) => m.muscle === 'chest')!.completed).toBeGreaterThan(9);
     const mon = chest([heavyChestSat], '2026-11-23T00:01:00Z');
     expect(mon.week.start).toBe('2026-11-23');
-    expect(mon.muscles.find((m) => m.muscle === 'chest')!.completed).toBe(0);
+    expect(mon.muscles.find((m) => m.muscle === 'chest')!.completed).toBeGreaterThan(9);
+    // Saturday 21 Nov leaves the 7 days on Saturday 28 Nov.
+    expect(chest([heavyChestSat], '2026-11-27T12:00:00Z').muscles.find((m) => m.muscle === 'chest')!.completed).toBeGreaterThan(9);
+    expect(chest([heavyChestSat], '2026-11-28T12:00:00Z').muscles.find((m) => m.muscle === 'chest')!.completed).toBe(0);
     const prev = mon.weeks.find((w) => w.range.start === '2026-11-16')!;
     expect(prev.workouts.map((w) => w.id)).toContain(heavyChestSat.id); // archived week is derived, not deleted
   });
@@ -32,7 +35,7 @@ describe('weekly reporting period', () => {
     const late = workout('2026-11-22', [ex('pec_deck', [set(45, 10, 1), set(45, 10, 1)], 'pd_a')], { startTime: '23:30', endTime: '00:40' });
     const a = chest([late], '2026-11-23T08:00:00Z');
     expect(a.weeks.find((w) => w.range.start === '2026-11-16')!.workouts.map((w) => w.id)).toContain(late.id);
-    expect(a.muscles.find((m) => m.muscle === 'chest')!.completed).toBe(0);
+    expect(a.muscles.find((m) => m.muscle === 'chest')!.completed).toBe(2);
     expect(a.recovery.chest.lastStimulusTime).toBe('00:40');
     expect(a.recovery.chest.hoursSince).toBe(7); // 00:40 → 08:00 (rounded)
   });
@@ -52,10 +55,10 @@ describe('continuous recovery', () => {
     expect(r.lastStimulusDate).toBe('2026-11-21');
     expect(r.hoursSince).toBe(38); // Sat 18:30 → Mon 08:00 (37.5 h, rounded)
     const m = a.muscles.find((x) => x.muscle === 'chest')!;
-    expect(m.completed).toBe(0); // weekly counter reset…
-    expect(m.todayBlocked).toBe(true); // …but recovery still holds the muscle back today
+    expect(m.completed).toBe(10); // no Monday reset…
+    expect(m.todayBlocked).toBe(true); // …and recovery still holds the muscle back today
   });
-  it('recommendations use both: 0/target this week, yet no chest sets prescribed while recovering', () => {
+  it('recommendations use recovery: no chest sets prescribed while recovering', () => {
     const today = workout('2026-11-23', [ex('pec_deck', [], 'pd_a')], { startTime: '08:00', source: 'live' });
     const d = data([heavyChestSat, today]);
     const a = analyze(d, new Date('2026-11-23T08:00:00Z'));

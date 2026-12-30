@@ -329,7 +329,9 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
     }
     const open = Math.max(0, mw.todayShare - mw.doneToday);
     budget[mw.muscle] = open;
-    if (open <= 0 && (mw.status === 'done' || mw.status === 'over') && MAJOR_MUSCLES.includes(mw.muscle)) skippedMuscles.push({ muscle: mw.muscle, reason: L('weekly target met', 'недельная цель выполнена') });
+    if (open <= 0 && (mw.status === 'done' || mw.status === 'over') && MAJOR_MUSCLES.includes(mw.muscle)) skippedMuscles.push({ muscle: mw.muscle, reason: L('target met in the last 7 days', 'цель за 7 дней выполнена') });
+    // On pace: something is left in the 7 days, but no set is due yet.
+    else if (mw.todayShare <= 0 && mw.remainingToPreferred > 0 && MAJOR_MUSCLES.includes(mw.muscle)) skippedMuscles.push({ muscle: mw.muscle, reason: mw.todayNote });
   }
   const remaining: Partial<Record<MuscleId, number>> = { ...budget };
   const blocked = (m: MuscleId) => analysis.muscles.find((x) => x.muscle === m)?.todayBlocked ?? false;
@@ -587,7 +589,7 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
   if (mode === 'learning') notes.push(L('Learning mode: suggestions only, labelled provisional — log well-documented workouts to unlock full plans.', 'Режим знакомства: только предложения с пометкой «предварительно» — записывайте тренировки подробно, чтобы открыть полные планы.'));
   if (out.some((x) => x.calibration === 'needs_data')) notes.push(L('Items marked "calibrate" have no history on that machine yet.', 'У упражнений с пометкой «калибровка» ещё нет истории на этом тренажёре.'));
   if (!out.length && doneSets > 0 && full) notes.push(L(`Today's workout has its full size (${doneSets} sets done, size ${size}). The rest is for next time.`, `Сегодняшняя тренировка набрала свой объём (сделано подходов: ${doneSets}, объём — ${size}). Остальное — в следующий раз.`));
-  else if (!out.length && data.workouts.length) notes.push(L('Nothing is open today: every muscle is done for the week or still recovering. Rest or a light session is a good choice.', 'Сегодня ничего не открыто: по каждой мышце недельная цель выполнена или ещё идёт восстановление. Отдых или лёгкая тренировка — хороший выбор.'));
+  else if (!out.length && data.workouts.length) notes.push(L('Nothing is open today: every muscle is on its pace or still recovering. Rest or a light session is a good choice.', 'Сегодня ничего не открыто: каждая мышца идёт по темпу или ещё восстанавливается. Отдых или лёгкая тренировка — хороший выбор.'));
   return {
     engine: PLANNER_ENGINE, createdAt: now.toISOString(), mode, stage, locationId, items: out, skippedMuscles, budget, planned, returning, notes, readiness, full,
   };

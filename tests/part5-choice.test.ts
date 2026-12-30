@@ -134,11 +134,11 @@ describe('exercise-choice assistant (E.1)', () => {
     const later = assess(d, '2026-11-20T21:00:00Z', acked, 'incline_dumbbell_press');
     expect(later.key === c.key).toBe(false);
   });
-  it('12 recovery is still present after the Monday reset (weekly counters at 0)', () => {
+  it('12 recovery and the 7-day count carry over Monday', () => {
     const sun = heavyChest('2026-11-22', '20:00');
     const c = assess(D([sun]), '2026-11-23T08:00:00Z', live('2026-11-23'), 'incline_dumbbell_press');
     const a = analyze(D([sun]), new Date('2026-11-23T08:00:00Z'));
-    expect(a.muscles.find((m) => m.muscle === 'chest')!.completed).toBe(0);
+    expect(a.muscles.find((m) => m.muscle === 'chest')!.completed).toBeGreaterThan(5);
     expect(c.reasonKind).toBe('recovery');
   });
   it('13 pain → a separate SAFETY line; the status is unchanged by it', () => {

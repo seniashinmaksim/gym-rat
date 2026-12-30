@@ -22,7 +22,7 @@ import { outcomeAt, softenedFrom } from './outcomes';
 import { progressionKey } from './progression';
 import { isCounted } from './quality';
 import { movementFamily } from './recovery';
-import { displaySets, isOpen, openOfShare, RECOVERY_TOLERANCE_H, type analyze } from './analysis';
+import { displaySets, isOpen, shareDoneText, openOfShare, RECOVERY_TOLERANCE_H, type analyze } from './analysis';
 import type { ExerciseDef, FatigueCost, MovementPattern, MuscleId, Variation, Workout, WorkoutExercise } from './types';
 
 type Analysis = ReturnType<typeof analyze>;
@@ -52,7 +52,7 @@ export interface MuscleLine {
   /** Where RECENTLY_LOADED comes from: an earlier session (recovery window) or this session's own sets. */
   source: 'earlier_session' | 'this_session' | null;
   hoursLeft: number;
-  /** Effective sets left this week to the preferred target. */
+  /** Effective sets left to the target (last 7 days). */
   weekLeft: number;
   /** Open part of today's (capped, catch-up-free) share — RAW, for decisions. */
   todayOpen: number;
@@ -362,9 +362,9 @@ export function assessChoice(input: AssessInput): ChoiceAssessment {
   const loadedSyn = lines.slice(1).filter((l) => l.state === 'RECENTLY_LOADED');
 
   // 2) Weekly volume.
-  if (pmw && pmw.status === 'over') findings.push({ code: 'primary_over', status: 'reconsider', kind: 'volume', text: L(`${muscleName(pmw.muscle)}: ${round1(Math.max(pmw.completed, pmw.volume.fractional))} sets this week, ${pmw.target.max} is the upper end — more sets add fatigue, little growth.`, `${mRu(pmw.muscle)}: за неделю уже ${num(round1(Math.max(pmw.completed, pmw.volume.fractional)))} подх., верхняя граница — ${num(pmw.target.max)}; новые подходы добавят утомление и мало что дадут для роста.`) });
+  if (pmw && pmw.status === 'over') findings.push({ code: 'primary_over', status: 'reconsider', kind: 'volume', text: L(`${muscleName(pmw.muscle)}: ${round1(Math.max(pmw.completed, pmw.volume.fractional))} sets in 7 days, ${pmw.target.max} is the upper end — more sets add fatigue, little growth.`, `${mRu(pmw.muscle)}: за неделю уже ${num(round1(Math.max(pmw.completed, pmw.volume.fractional)))} подх., верхняя граница — ${num(pmw.target.max)}; новые подходы добавят утомление и мало что дадут для роста.`) });
   else if (pmw && pmw.status === 'done') findings.push({ code: 'primary_week_met', status: 'acceptable', kind: 'volume', text: L(`${muscleName(pmw.muscle)} weekly target already met (${round1(pmw.completed)} / ${pmw.target.preferred}).`, `${mRu(pmw.muscle)}: недельная цель уже выполнена (${num(round1(pmw.completed))} / ${num(pmw.target.preferred)}).`) });
-  else if (pLine && pmw && pmw.todayShare > 0 && !isOpen(pLine.todayOpen) && pLine.state === 'LIKELY_READY') findings.push({ code: 'today_share_done', status: 'acceptable', kind: 'volume', text: L(`Today's share for ${muscleName(pmw.muscle).toLowerCase()} is already done — more is optional.`, `${mRu(pmw.muscle)}: доля на сегодня уже выполнена — дальше по желанию.`) });
+  else if (pLine && pmw && !isOpen(pLine.todayOpen) && !pmw.todayBlocked && pLine.state === 'LIKELY_READY') findings.push({ code: 'today_share_done', status: 'acceptable', kind: 'volume', text: shareDoneText(pmw) });
 
   // 3) Fatigue cost vs what this session already did.
   if (load && cost === 'high' && isHeavyLower(def, variation) && load.heavyLowerDone.length >= 2 && !isPriority(primary)) {

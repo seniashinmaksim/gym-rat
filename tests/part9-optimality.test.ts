@@ -286,7 +286,9 @@ describe('own tests', () => {
 
 describe('independent review (2026-11-24) — regressions', () => {
   it('R1 a declining primary whose share is done today is not ranked above a ready one (today-share deduction kept)', () => {
-    const { d, a, w } = setup(history(), [pec(6)]);
+    const { d, a: a0, w } = setup(history(), [pec(6)]);
+    // Today's 6 done, 2 still left in the 7 days.
+    const a = { ...a0, muscles: a0.muscles.map((m) => (m.muscle === 'chest' ? { ...m, status: 'on_track' as const, todayShare: 6, doneToday: 6, todayOpen: 0, remainingToPreferred: 2 } : m)) };
     const normal = optimality({ data: d, analysis: a, workout: w, exerciseId: 'pec_deck', equipmentId: 'pd' });
     expect(factors(normal)).toContain('today_share_done');
     const declining = { ...a, muscles: a.muscles.map((m) => (m.muscle === 'chest' ? { ...m, trend: { ...m.trend, overall: 'declining' as const } } : m)) };

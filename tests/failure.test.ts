@@ -276,7 +276,7 @@ describe('failure profile', () => {
   it('is on the analysis, the weekly report and (as one line) the weekly summary', () => {
     const ws = [workout('2026-11-10', [ex('pec_deck', times(8, () => set(40, 12, 0, { failure: 'muscular' })), 'pd')])];
     const a = analyze(data(ws), new Date('2026-11-16T09:00:00Z'));
-    expect(a.failure.range.start).toBe('2026-11-16');
+    expect(a.failure.range.start).toBe('2026-11-10'); // the last 7 days
     const bucket = a.weeks.find((w) => w.range.start === '2026-11-09')!;
     const rep = weeklyReport(bucket, a, data(ws));
     expect(rep.failure.totals.muscular).toBe(8);

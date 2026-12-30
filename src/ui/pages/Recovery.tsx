@@ -115,7 +115,7 @@ function RecoveryCard({ m, active, onClick }: { m: MuscleWeek; active: boolean; 
             <KV k={L('7-day dir / ind', 'Прям. / косв., 7 дн.')} v={`${r.recent7dDirect} / ${r.recent7dIndirect}`} />
             <KV k={L('Exposures 14 d', 'Нагрузок, 14 дн.')} v={r.exposures14d} />
             <KV k={L('Soreness', 'Крепатура')} v={r.soreness != null ? `${r.soreness}/4` : '—'} />
-            <KV k={L('Weekly left', 'Осталось на нед.')} v={fmt(m.remainingToPreferred)} />
+            <KV k={L('Sets left', 'Осталось подх.')} v={fmt(m.remainingToPreferred)} />
           </dl>
         </>
       ) : (

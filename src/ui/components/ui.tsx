@@ -212,7 +212,7 @@ export const LEVEL_TEXT: Record<SetLevel, string> = {
 };
 
 /**
- * One muscle's week as a bar (owner 2026-11-27: understandable without text): SOLID = done this week, in the colour of
+ * One muscle's week as a bar (owner 2026-11-27: understandable without text): SOLID = done in the last 7 days, in the colour of
  * its level; STRIPED = still planned today; the short tick = the minimum, the TICK = the weekly target. The bar runs
  * past the tick when the week went over. (Uncertain-mapping volume is listed in the row's details, not in the bar.)
  */

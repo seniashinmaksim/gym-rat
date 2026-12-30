@@ -1,29 +1,32 @@
 import { setLevel, setLevelNote, type SetLevel } from './setLevels';
 import { withoutAutoWarmups } from './perception';
 import type { AppData } from './appdata';
-import { daysLeftInWeek, localNowParts, weekOf, type WeekRange } from './dates';
+import { addDays, localNowParts, weekOf, type WeekRange } from './dates';
 import { mean, weeklyHistory, type WeekBucket } from './history';
-import { MUSCLE_BY_ID, TRACKED_MUSCLES, muscleName } from './muscles';
-import { fitToday, laterUsualOffsets, suggestExtraSession, usualTrainingDays, type ExtraSession, type FitInput } from './weekPlan';
-import { L, getLang, num } from '../i18n/core';
+import { TRACKED_MUSCLES, muscleName } from './muscles';
+import { balanceOn, daysUntilDue, dueToday, PACE_LOOKBACK_DAYS, paceBalance, paceWindow, targetOnDay, type Pace } from './pace';
+import { usualTrainingDays } from './weekPlan';
+import { L, getLang, num, ruPlural } from '../i18n/core';
 import { failureProfile, type FailureProfile } from './failure';
 import { bodyKgForIndex } from './bodyweight';
 import { buildProgression, type ProgressionSeries } from './progression';
 import { round2, roundHalf, stripPlanned } from './quality';
-import { estimateRecovery, type RecoveryEstimate, todayExtraH } from './recovery';
+import { estimateRecovery, type RecoveryEstimate } from './recovery';
 import { buildRegistry, type Registry } from './registry';
 import { computeTargets, learningState, muscleTrendSummary, type LearningState, type MuscleTarget } from './targets';
 import type { MuscleId } from './types';
 import { computeVolume, type MuscleVolume, type VolumeResult } from './volume';
 
-export type WeekStatus = 'done' | 'over' | 'on_track' | 'behind' | 'at_risk' | 'no_data';
+export type WeekStatus = 'done' | 'over' | 'on_track' | 'behind' | 'no_data';
 
 export interface MuscleWeek {
   muscle: MuscleId;
   target: MuscleTarget;
   volume: MuscleVolume;
+  /** Effective sets of the last 7 days, today included (the sliding week). */
   completed: number;
   remainingToMin: number;
+  /** Left to the target in the last 7 days — or today's open sets when the pace asks for more than that. */
   remainingToPreferred: number;
   pctOfPreferred: number;
   status: WeekStatus;
@@ -35,8 +38,8 @@ export interface MuscleWeek {
   moreVolumeJustified: 'yes' | 'no' | 'wait' | 'caution';
   justification: string;
   /**
-   * Today's share, fixed for the whole day: (remaining at the START of today) ÷ (sessions likely
-   * left incl. today), capped per muscle. 0 if done or still recovering from an earlier session.
+   * Sets due today, fixed for the whole day (`pace.dueToday`): what the daily pace owes when the day starts, at most
+   * one session. 0 while on pace or still recovering from an earlier session.
    */
   todayShare: number;
   /** Effective sets already logged for this muscle today. */
@@ -50,27 +53,30 @@ export interface MuscleWeek {
   todayBlocked: boolean;
   /** Most effective sets suggested for this muscle in one session. */
   sessionCap: number;
-  /** Remaining sets that will not fit in the sessions left — they simply carry over (don't cram). */
-  carryOver: number;
+  /** The daily pace when today started (sets owed, sets earned per day, the session cap). */
+  pace: Pace;
+  /** The next sets to leave the last 7 days: how many, and on which day (null when none are in it). */
+  nextToLeave: { sets: number; date: string } | null;
   /**
    * The one value `'Target met'` stays ENGLISH in every language: it is a code other modules compare
    * (`prescription.ts`) and it is never shown by itself. Language-proof twin: `targetMet`.
    */
   todayNote: string;
-  /** Nothing was left of the weekly target when the day started (same condition as `todayNote === 'Target met'`). */
+  /** The last 7 days held the target when the day started and nothing was due (as `todayNote === 'Target met'`). */
   targetMet: boolean;
-  /** Today's share was raised above the even share so the later usual days still fit outside the recovery window (Part 7 #13). */
-  shareRaised: boolean;
   explanation: string;
 }
 
 export interface Analysis {
   today: string;
   nowVirtualMs: number;
+  /** The calendar week (reports, snapshots). */
   week: WeekRange;
-  daysLeft: number;
+  /** The sliding week: the last 7 days, today included — every "done" and "left" number uses it. */
+  window: WeekRange;
   registry: Registry;
   weeks: WeekBucket[];
+  /** Volume of the last 7 days. */
   current: VolumeResult;
   learning: LearningState;
   targets: Record<MuscleId, MuscleTarget>;
@@ -79,17 +85,13 @@ export interface Analysis {
   planRecovery: Record<MuscleId, RecoveryEstimate>;
   progression: ProgressionSeries[];
   muscles: MuscleWeek[];
-  sessionsThisWeek: number;
+  sessionsInWindow: number;
   trainedToday: boolean;
-  sessionsLeftInclToday: number;
   avgSessionsPerWeek: number;
-  expectedRemainingSessions: number;
-  /** Failure-status profile of the current week (descriptive only; one line for the UI in `failure.line`). */
+  /** Failure-status profile of the last 7 days (descriptive only; one line for the UI in `failure.line`). */
   failure: FailureProfile;
   /** Weekdays the owner usually trains (0 = Sunday), learned from ≥ 3 recent complete weeks; null = not known yet. */
   usualDays: number[] | null;
-  /** One optional extra short session when the usual days cannot finish the week (Part 7 #14); null = none. */
-  extraSession: ExtraSession | null;
 }
 
 /** A muscle still recovering but within this many hours of the window's end is not held back today. */
@@ -97,6 +99,20 @@ export const RECOVERY_TOLERANCE_H = 6;
 
 /** Share of the weekly preferred target suggested at most in one session (spreads it over ≥2 sessions). */
 export const MAX_SESSION_SHARE = 0.6;
+
+/** Why nothing (more) is due for a muscle today although its 7 days still have room: share done, or on pace. */
+export function shareDoneText(m: Pick<MuscleWeek, 'muscle' | 'todayShare' | 'todayNote'>): string {
+  return m.todayShare > 0
+    ? L(`Today's share for ${muscleName(m.muscle, 'en').toLowerCase()} is already done — more is optional.`, `${muscleName(m.muscle, 'ru')}: доля на сегодня уже выполнена — дальше по желанию.`)
+    : L(`${muscleName(m.muscle, 'en')}: ${m.todayNote} — more is optional.`, `${muscleName(m.muscle, 'ru')}: ${m.todayNote} — дальше по желанию.`);
+}
+
+/**
+ * Will a muscle need real work `gapDays` from now — at least HALF a session due — if `spent` more sets are done `spentDay` days from now (0 = today)?
+ * (One or two leftover sets are no reason to keep a muscle that is behind out of today's workout.)
+ */
+export const needsWorkOn = (m: Pick<MuscleWeek, 'pace' | 'doneToday'>, spent: number, gapDays: number, spentDay = 0): boolean =>
+  balanceOn(m.pace, (i) => (i === 0 ? m.doneToday : 0) + (i === spentDay ? spent : 0), gapDays) >= m.pace.cap / 2;
 
 /**
  * What is still open of today's share: less than half a set counts as nothing, else rounded to half sets.
@@ -140,8 +156,9 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
   const registry = buildRegistry(data.customExercises, data.exerciseOverrides);
   const week = weekOf(today, weekStartsOn);
   const weeks = weeklyHistory(data, registry, today);
-  const thisWeek = data.workouts.filter((w) => w.date >= week.start && w.date <= week.end && w.date <= today);
-  const current = computeVolume(thisWeek, registry, quality);
+  const window = paceWindow(today);
+  const inWindow = data.workouts.filter((w) => w.date >= window.start && w.date <= today);
+  const current = computeVolume(inWindow, registry, quality);
   const learning = learningState(data, today, weeks);
   const progression = buildProgression(data.workouts, registry, data.equipment, data.exerciseOverrides, defaultTargetRir, today, quality.useFeelWhenNoRir !== false, data.locations, (w) => bodyKgForIndex(data.body, w));
   const recovery = estimateRecovery(data, registry, local.virtualMs, today);
@@ -150,34 +167,50 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
 
   const recentWeeks = weeks.filter((w) => w.complete && !w.partial && w.workouts.length).slice(-4);
   const avgSessionsPerWeek = recentWeeks.length ? mean(recentWeeks.map((w) => w.workouts.length)) : 3;
-  const daysLeft = daysLeftInWeek(today, week);
-  // Part 7 #13: the owner's usual weekdays (from complete, full weeks) and which of them are still ahead this week.
+  // The owner's usual weekdays (from complete, full weeks): the next-session checks look at them.
   const usualDays = usualTrainingDays(weeks.filter((w) => w.complete && !w.partial).map((w) => ({ dates: w.workouts.map((x) => x.date) })));
-  const laterUsual = usualDays ? laterUsualOffsets(today, week.end, usualDays) : null;
-  const fits: { muscle: MuscleId; fit: FitInput; share: number; shortBy: number }[] = [];
-  const todays = thisWeek.filter((w) => w.date === today);
+  const todays = inWindow.filter((w) => w.date === today);
   // Opening the logger is not training: a workout counts once it has a performed set (planned sets are stripped above).
   const trainedToday = todays.some((w) => w.exercises.some((e) => e.sets.length > 0));
   const todayVol = computeVolume(todays, registry, quality);
-  const effDays = trainedToday ? Math.max(0, daysLeft - 1) : daysLeft;
-  const expectedRemainingSessions = Math.max(effDays > 0 ? 1 : 0, Math.round((avgSessionsPerWeek * effDays) / 7));
-  // Fraction of the week already behind us at the START of today (Monday morning = 0).
-  const elapsedFrac = Math.min(1, Math.max(0, (7 - daysLeft) / 7));
-  // Sessions likely left INCLUDING today (today counts as a session if you are opening the app to train).
-  const sessionsLeftInclToday = Math.max(daysLeft > 0 ? 1 : 0, Math.round((avgSessionsPerWeek * daysLeft) / 7));
+  // The daily pace is rebuilt from the last 28 days (volume per training day; days without training are 0).
+  const from = addDays(today, -PACE_LOOKBACK_DAYS);
+  const byDay = new Map<string, VolumeResult>();
+  for (const day of new Set(data.workouts.filter((w) => w.date >= from && w.date < today).map((w) => w.date))) {
+    byDay.set(day, computeVolume(data.workouts.filter((w) => w.date === day), registry, quality));
+  }
+  byDay.set(today, todayVol);
+  const firstDate = data.workouts.reduce((x, w) => (w.date < x ? w.date : x), today);
+  const doneOn = (m: MuscleId, daysAgo: number) => byDay.get(addDays(today, -daysAgo))?.muscles[m].effective ?? 0;
 
   const muscles: MuscleWeek[] = TRACKED_MUSCLES.map((m) => {
     const target = targets[m];
     const volume = current.muscles[m];
     const completed = volume.effective;
     const remainingToMin = roundHalf(Math.max(0, target.min - completed));
-    const remainingToPreferred = roundHalf(Math.max(0, target.preferred - completed));
     const pct = target.preferred > 0 ? Math.min(2, completed / target.preferred) : 1;
     const rec = recovery[m];
     const planRec = planRecovery[m];
     const trend = muscleTrendSummary(m, progression, registry);
     const sessionCap = Math.max(1, Math.min(perSessionSetCap, Math.max(3, Math.round(target.preferred * MAX_SESSION_SHARE))));
-    const achievable = expectedRemainingSessions * sessionCap;
+    // Fixed for the whole day: based on what was done before today, so it does not shrink while you log.
+    const doneToday = round2(todayVol.muscles[m].effective);
+    const windowAtDayStart = Math.max(0, completed - doneToday);
+    const owedMax = Math.min(sessionCap, target.preferred); // one session, and never more than the week's target
+    const pace: Pace = {
+      balance: paceBalance(Array.from({ length: PACE_LOOKBACK_DAYS }, (_, i) => PACE_LOOKBACK_DAYS - i)
+        .map((ago) => ({ target: targetOnDay(data.snapshots, weekStartsOn, addDays(today, -ago), m, target.preferred), done: doneOn(m, ago) })), owedMax),
+      dailyRate: target.preferred / 7, cap: owedMax,
+    };
+    const due = dueToday(pace, target.preferred, windowAtDayStart);
+    // Only an EARLIER session holds a muscle back; today's own sets never do.
+    const todayBlocked = planRec.status === 'recovering' && planRec.hoursLeftExact > RECOVERY_TOLERANCE_H;
+    const todayShare = todayBlocked ? 0 : due;
+    const todayOpen = openOfShare(todayShare, doneToday);
+    const todayLeft = displaySets(todayOpen).value;
+    // RAW until here (owner 2026-11-24); under half a set left is nothing to do (ACTIONABLE_SETS).
+    const targetMet = !isOpen(target.preferred - windowAtDayStart) && due === 0;
+    const remainingToPreferred = roundHalf(Math.max(0, target.preferred - completed, isOpen(todayOpen) ? todayOpen : 0));
     // Own warning signs (they matter only above the upper end): results falling on most of its exercises, poor recovery.
     const signs: string[] = [];
     if (trend.overall === 'declining') signs.push(L('your results are falling', 'результаты падают'));
@@ -187,10 +220,10 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
     let status: WeekStatus;
     if (!data.workouts.length) status = 'no_data';
     else if (level === 'lot' || level === 'too_much') status = 'over';
-    // "Done" as soon as nothing is left after rounding to half sets (11.9 of 12 is the target, not 0 sets short).
-    else if (completed >= target.preferred || remainingToPreferred === 0) status = 'done';
-    else if (remainingToPreferred > achievable && remainingToMin > 0) status = 'at_risk';
-    else if (completed >= target.min || pct >= elapsedFrac * 0.8) status = 'on_track';
+    // "Done" as soon as nothing is left after rounding to half sets (8.9 of 9 is the target, not 0 sets short).
+    else if (remainingToPreferred === 0) status = 'done';
+    // The app's first 7 days are not "behind": the window is not full yet.
+    else if (completed >= target.min || firstDate > window.start) status = 'on_track';
     else status = 'behind';
 
     let moreVolumeJustified: MuscleWeek['moreVolumeJustified'];
@@ -219,74 +252,44 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
     const name = muscleName(m, getLang());
     const tLabel = target.provisional ? 'provisional ' : '';
     const indirectShare = completed > 0 ? Math.round((volume.effectiveIndirect / completed) * 100) : 0;
-    let explanation = L(`${name}: ${completed.toFixed(1)} of your ${tLabel}${target.preferred} weekly effective sets completed (${volume.directSets} direct, ${volume.indirectSets} indirect raw sets).`,
-      `${name}: выполнено ${num(completed, 1)} из ${num(target.preferred)} эффективных подходов недельной цели${target.provisional ? ' (предварительной)' : ''} (подходов как записано: ${num(volume.directSets)} прямых, ${num(volume.indirectSets)} косвенных).`);
+    let explanation = L(`${name}: ${completed.toFixed(1)} of your ${tLabel}${target.preferred} weekly effective sets in the last 7 days (${volume.directSets} direct, ${volume.indirectSets} indirect raw sets).`,
+      `${name}: за последние 7 дней — ${num(completed, 1)} из ${num(target.preferred)} эффективных подходов недельной цели${target.provisional ? ' (предварительной)' : ''} (подходов как записано: ${num(volume.directSets)} прямых, ${num(volume.indirectSets)} косвенных).`);
     if (remainingToPreferred > 0) {
       explanation += L(` About ${remainingToPreferred} effective sets remain`, ` Осталось около ${num(remainingToPreferred)} эффективных подходов`);
       explanation += remainingToMin > 0
         ? L(` (${remainingToMin} to reach the lower end of ${target.min}).`, ` (${num(remainingToMin)} до нижней границы ${num(target.min)}).`)
         : L(' to reach the preferred target; the lower end is already met.', ' до предпочтительной цели; нижняя граница уже достигнута.');
-    } else explanation += L(' No more sets are needed this week.', ' На этой неделе подходы больше не нужны.');
+    } else explanation += L(' Nothing is needed now.', ' Сейчас подходы не нужны.');
     if (completed > 0 && indirectShare >= 60) explanation += L(` ${indirectShare}% of this came from indirect work.`, ` ${indirectShare}% из этого дала косвенная нагрузка.`);
     if (volume.uncertainEffective > 0) explanation += L(` ${volume.uncertainEffective.toFixed(1)} of the credited sets have unknown effort (no RIR).`, ` У ${num(volume.uncertainEffective, 1)} из засчитанных подходов усилие неизвестно (нет RIR).`);
-    if (status === 'at_risk') explanation += L(` With ~${expectedRemainingSessions} session(s) likely left, reaching the target would need more than ~${sessionCap} sets in a session — don't cram; the rest simply carries over.`,
-      ` Тренировок, вероятно, осталось ~${expectedRemainingSessions}: чтобы достичь цели, понадобилось бы больше ~${sessionCap} подходов за тренировку — не пытайтесь уместить всё; остаток просто переносится.`);
+    explanation += L(` Pace: ${num(Math.round(pace.dailyRate * 10) / 10)} sets a day; when today started about ${num(Math.round(Math.max(0, pace.balance) * 10) / 10)} were due (never more than one session, ${sessionCap}).`,
+      ` Темп: ${num(Math.round(pace.dailyRate * 10) / 10)} подх. в день; к началу сегодняшнего дня накопилось около ${num(Math.round(Math.max(0, pace.balance) * 10) / 10)} (не больше одной тренировки — ${sessionCap}).`);
+    const last = [6, 5, 4, 3, 2, 1, 0].find((ago) => doneOn(m, ago) > 0);
+    const nextToLeave = last == null ? null : { sets: round2(doneOn(m, last)), date: addDays(today, 7 - last) };
 
-    // Today's plan is fixed for the whole day: it is based on what remained when the day started,
-    // so it does not shrink while you log, and today's own sets never mark the muscle "recovering".
-    const doneToday = round2(todayVol.muscles[m].effective);
-    // RAW (owner 2026-11-24: no rounding inside a calculation); under half a set left is nothing to do (ACTIONABLE_SETS).
-    const remainingRaw = Math.max(0, target.preferred - (completed - doneToday));
-    const remainingAtDayStart = isOpen(remainingRaw) ? Math.round(remainingRaw * 100) / 100 : 0;
-    const todayBlocked = planRec.status === 'recovering' && planRec.hoursLeftExact > RECOVERY_TOLERANCE_H;
-    let todayShare = 0;
-    let carryOver = 0;
-    let shareRaised = false;
     let todayNote: string;
-    if (remainingAtDayStart <= 0) todayNote = 'Target met';
+    if (targetMet) todayNote = 'Target met';
     else if (todayBlocked) todayNote = L(`Still recovering (~${planRec.hoursLeft} h) — better next session`, `Ещё восстанавливается (~${planRec.hoursLeft} ч) — лучше на следующей тренировке`);
-    else if (sessionsLeftInclToday <= 0) todayNote = L('Week is over', 'Неделя закончилась');
-    else {
-      // Whole sets per session, but never more than what is actually left this week.
-      todayShare = Math.min(sessionCap, remainingAtDayStart, Math.ceil(remainingAtDayStart / sessionsLeftInclToday));
-      carryOver = roundHalf(Math.max(0, remainingAtDayStart - sessionCap * sessionsLeftInclToday));
-      todayNote = sessionsLeftInclToday === 1
-        ? L('Likely your last session this week', 'Вероятно, последняя тренировка на этой неделе')
-        : L(`${displaySets(remainingAtDayStart).text} left ÷ ~${sessionsLeftInclToday} sessions`, `осталось ${displaySets(remainingAtDayStart).text} ÷ ~${sessionsLeftInclToday} трен.`);
-      if (laterUsual) {
-        // Part 7 #13: the share that still lets the later usual days finish the week outside the recovery windows.
-        const fitIn: FitInput = { remaining: remainingAtDayStart, cap: sessionCap, base: todayShare, later: laterUsual, large: MUSCLE_BY_ID[m].size === 'large', toleranceH: RECOVERY_TOLERANCE_H,
-          todayExtraH: rec.conditionsExtraH + todayExtraH(data, registry, m, today) };
-        const fit = fitToday(fitIn);
-        shareRaised = fit.share > todayShare;
-        todayShare = fit.share;
-        carryOver = fit.shortBy;
-        // Only muscles the owner actually trains (any effective sets in the recent weeks) can be suggested for an extra session.
-        if (recentWeeks.some((w) => w.volume.muscles[m].effective > 0)) fits.push({ muscle: m, fit: fitIn, share: fit.share, shortBy: fit.shortBy });
-        if (shareRaised) todayNote += laterUsual.length
-          ? L(` · ${todayShare} today: fewer would leave your next usual day inside the recovery window`, ` · сегодня ${num(todayShare)}: при меньшем числе следующий обычный день попадёт в окно восстановления`)
-          : L(` · ${todayShare} today: no usual training day is left this week`, ` · сегодня ${num(todayShare)}: обычных тренировочных дней на этой неделе больше нет`);
-        if (carryOver > 0) todayNote += L(` · ~${carryOver} will not fit your usual days this week (fine — nothing to make up)`, ` · ~${num(carryOver)} не поместится в ваши обычные дни на этой неделе (это нормально — догонять не нужно)`);
-      } else if (todayShare === sessionCap && carryOver > 0) todayNote += L(` · capped at ${sessionCap} per session; ~${carryOver} carries over (fine)`, ` · не больше ${sessionCap} за тренировку; ~${num(carryOver)} переносится (это нормально)`);
+    else if (todayShare === 0) {
+      const g = daysUntilDue(pace, target.preferred, doneToday, (ago) => doneOn(m, ago));
+      todayNote = g == null ? L('on pace, nothing due', 'в темпе, сейчас не нужно')
+        : L(`on pace, next sets in ${g} day${g === 1 ? '' : 's'}`, `в темпе, следующие подходы через ${g} ${ruPlural(g, 'день', 'дня', 'дней')}`);
+    } else {
+      todayNote = todayShare === sessionCap ? L('a full session is due', 'пора на полную тренировку') : L(`${todayShare} due at ${target.preferred} a week`, `${todayShare} — по темпу ${num(target.preferred)} в неделю`);
       if (mwTrendDeclining(trend.overall)) todayNote += L(' · keep sets high-quality', ' · следите за качеством подходов');
     }
-    const todayOpen = openOfShare(todayShare, doneToday);
-    const todayLeft = displaySets(todayOpen).value;
 
     return {
       muscle: m, target, volume, completed, remainingToMin, remainingToPreferred, pctOfPreferred: pct, status, level, levelNote, recovery: rec, trend,
-      moreVolumeJustified, justification, explanation, todayShare, doneToday, todayOpen, todayLeft, todayBlocked, sessionCap, carryOver, todayNote,
-      targetMet: remainingAtDayStart <= 0, shareRaised,
+      moreVolumeJustified, justification, explanation, todayShare, doneToday, todayOpen, todayLeft, todayBlocked, sessionCap, pace, nextToLeave, todayNote, targetMet,
     };
   });
 
-  const failure = failureProfile(data, { start: week.start, end: today < week.end ? today : week.end }, registry);
-  const dismissed = data.settings.extraSessionDismissedWeek === week.start;
-  const extraSession = usualDays && !dismissed ? suggestExtraSession(today, week.end, usualDays, fits) : null;
+  const failure = failureProfile(data, window, registry);
   return {
-    today, nowVirtualMs: local.virtualMs, week, daysLeft, registry, weeks, current, learning, targets, recovery, planRecovery, progression, muscles,
-    sessionsThisWeek: thisWeek.length, trainedToday, sessionsLeftInclToday, avgSessionsPerWeek: Math.round(avgSessionsPerWeek * 10) / 10, expectedRemainingSessions, failure,
-    usualDays, extraSession,
+    today, nowVirtualMs: local.virtualMs, week, window, registry, weeks, current, learning, targets, recovery, planRecovery, progression, muscles,
+    sessionsInWindow: inWindow.length, trainedToday, avgSessionsPerWeek: Math.round(avgSessionsPerWeek * 10) / 10, failure,
+    usualDays,
   };
 }
 
@@ -297,7 +300,7 @@ function mwTrendDeclining(t: string) {
 export function statusLabel(s: WeekStatus): string {
   return {
     done: L('Target met', 'Цель выполнена'), over: L('Above range', 'Выше диапазона'), on_track: L('On track', 'По плану'),
-    behind: L('Behind', 'Отставание'), at_risk: L('At risk', 'Под угрозой'), no_data: L('No data', 'Нет данных'),
+    behind: L('Behind', 'Отставание'), no_data: L('No data', 'Нет данных'),
   }[s];
 }
 
@@ -311,8 +314,8 @@ export type WeekGroup = 'today' | 'later' | 'done';
 /**
  * The Week screen's rows, grouped and ordered by the number each row shows (owner 2026-11-27):
  * TODAY — sets open today that fit in the workout (the "today n" chip), most first; NEXT TIME — sets left but none
- * today (recovering, or today's share done), most left first; DONE — the week's target reached, in the usual muscle
- * order. Ties keep the usual muscle order. Empty groups are left out.
+ * today (recovering, or today's share done), most left first; DONE — the target reached in the last 7 days, in the usual
+ * muscle order. Ties keep the usual muscle order. Empty groups are left out.
  */
 export function weekGroups(ms: MuscleWeek[], fits: TodayFits = null): { group: WeekGroup; muscles: MuscleWeek[] }[] {
   const order = new Map(ms.map((m, i) => [m.muscle, i]));

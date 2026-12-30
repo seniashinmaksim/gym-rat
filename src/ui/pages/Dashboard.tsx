@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { weekChip, weekGroups, displaySets, todaySets, type TodayFits, type WeekGroup } from '../../domain/analysis';
+import { weekChip, weekGroups, displaySets, isOpen, todaySets, type TodayFits, type WeekGroup } from '../../domain/analysis';
 import { usualWorkoutSets } from '../../domain/planner';
 import { setLevelLabel } from '../../domain/setLevels';
 import { useTodayFits } from '../todayFits';
@@ -23,11 +23,11 @@ import { IconAlert, IconChevronDown, IconImport, IconPlus } from '../components/
 import { Badge, Button, Callout, Card, ConfidenceBadge, cx, Empty, fmt, LEVEL_TEXT, Page, Segmented, undoToast, VolumeBar, VolumeLegend, Why } from '../components/ui';
 import { useAnalysis, useNames } from '../hooks';
 import { activeMoves, forwardHabit, moveNeedsSetup } from '../../domain/sequence';
-import { KG, L, num, ruPlural } from '../../i18n';
+import { KG, L } from '../../i18n';
 
 /**
  * Main screen — deliberately simple. It answers two questions:
- *   1. How many quality sets are still left per muscle this week?
+ *   1. How many quality sets are still left per muscle in the last 7 days?
  *   2. For the exercises I'm doing: increase, keep or reduce the weight?
  * Everything else (body map, statistics, last week) is one tap away under "More details".
  * All numbers come from the domain layer (analysis.ts / progression.ts) — nothing is computed here.
@@ -68,36 +68,6 @@ function MovedCard() {
   );
 }
 
-/**
- * Part 7 #14: one optional extra short session when the usual days cannot finish the week. A suggestion with Why,
- * never a requirement; "Not this week" hides it until next week (with Undo).
- */
-function ExtraSessionCard() {
-  const a = useAnalysis();
-  const data = useData();
-  const names = useNames();
-  const [why, setWhy] = useState(false);
-  const x = a.extraSession;
-  if (!x) return null;
-  const day = formatDate(x.date, { weekday: 'long' });
-  const list = x.muscles.map((m) => `${names.muscle(m.muscle as MuscleId).toLowerCase()} ${num(m.sets)}`).join(', ');
-  const dismiss = async () => {
-    const before = data.settings.extraSessionDismissedWeek ?? null;
-    await store.saveSettings({ extraSessionDismissedWeek: a.week.start });
-    undoToast(L('Hidden for this week', 'Скрыто до следующей недели'), () => store.saveSettings({ extraSessionDismissedWeek: before }));
-  };
-  return (
-    <Callout tone="info" title={L(`Short session on ${day}?`, `Короткая тренировка: ${day}?`)}>
-      <span data-testid="extra-session">{L(`${list} — otherwise the week ends about ${x.shortWithout} sets short. Optional.`, `${list} — иначе неделя закончится примерно на ${num(x.shortWithout)} подх. меньше. По желанию.`)}</span>
-      <span className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => setWhy(!why)} aria-expanded={why}>{L('Why', 'Почему')}</Button>
-        <Button size="sm" onClick={() => void dismiss()} data-testid="extra-dismiss">{L('Not this week', 'Не на этой неделе')}</Button>
-      </span>
-      {why && <span className="mt-2 block text-sm">{x.why}</span>}
-    </Callout>
-  );
-}
-
 export function DashboardPage() {
   const a = useAnalysis();
   const data = useData();
@@ -105,7 +75,7 @@ export function DashboardPage() {
   const [more, setMore] = useState(false);
   const deload = useMemo(() => assessDeload(data, a), [data, a]);
   const active = activeWorkout(data.workouts);
-  const effort = useMemo(() => effortCoverage(data.workouts, a.week), [data.workouts, a.week]);
+  const effort = useMemo(() => effortCoverage(data.workouts, a.window), [data.workouts, a.window]);
   // Automatic weekly report: freeze the targets of the week that just finished (once).
   const pending = pendingSnapshot(a, data);
   useEffect(() => {
@@ -122,12 +92,12 @@ export function DashboardPage() {
   const groups = useMemo(() => weekGroups(a.muscles, fits), [a.muscles, fits]);
 
   const subtitle = (
-    <span>{formatDate(a.week.start, { day: 'numeric', month: 'short' })} – {formatDate(a.week.end, { day: 'numeric', month: 'short' })} · {L(`${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'} left`, `${ruPlural(a.daysLeft, 'остался', 'осталось', 'осталось')} ${a.daysLeft} ${ruPlural(a.daysLeft, 'день', 'дня', 'дней')}`)}</span>
+    <span>{formatDate(a.window.start, { day: 'numeric', month: 'short' })} – {formatDate(a.window.end, { day: 'numeric', month: 'short' })}</span>
   );
 
   if (!data.workouts.length) {
     return (
-      <Page title={L('This week', 'Эта неделя')} subtitle={subtitle}>
+      <Page title={L('Last 7 days', 'Последние 7 дней')} subtitle={subtitle}>
         <Empty title={L('No workouts yet', 'Тренировок пока нет')} action={<div className="flex flex-wrap justify-center gap-2"><Link to="/log"><Button variant="primary"><IconPlus size={16} />{L('Log a workout', 'Записать тренировку')}</Button></Link><Link to="/import"><Button><IconImport size={16} />{L('Import from Claude', 'Импорт из Claude')}</Button></Link></div>}>
           {L('Log your first session, or describe it to Claude and paste the JSON. For the first 30 days the weekly targets are provisional while the app learns how you train.', 'Запишите первую тренировку или опишите её Claude и вставьте JSON. Первые 30 дней недельные цели предварительные: приложение знакомится с тем, как вы тренируетесь.')}
         </Empty>
@@ -136,7 +106,7 @@ export function DashboardPage() {
   }
 
   return (
-    <Page title={L('This week', 'Эта неделя')} subtitle={subtitle} actions={<Link to={active ? `/log/${active.id}` : '/log'}><Button variant="primary"><IconPlus size={16} />{active ? L('Resume', 'Продолжить') : L('Log workout', 'Тренировка')}</Button></Link>}>
+    <Page title={L('Last 7 days', 'Последние 7 дней')} subtitle={subtitle} actions={<Link to={active ? `/log/${active.id}` : '/log'}><Button variant="primary"><IconPlus size={16} />{active ? L('Resume', 'Продолжить') : L('Log workout', 'Тренировка')}</Button></Link>}>
       {effort.nudge && (
         <Callout tone="info" title={L(`${effort.missing} / ${effort.counted} sets without RIR or feel`, `${effort.missing} / ${effort.counted} подх. без RIR и без оценки ощущений`)}>
           {L('Counted as provisional (0.75). One tap when you log the set (Easy / Good / Hard / Max) fixes it.', 'Засчитаны предварительно (0,75). Одно касание при записи подхода (Легко / Хорошо / Тяжело / Отказ) это исправит.')}
@@ -149,14 +119,13 @@ export function DashboardPage() {
       )}
 
       <NextWorkoutCard />
-      <ExtraSessionCard />
       <MovedCard />
       <HabitLine />
 
       <Card padded={false}>
         <div className="flex items-end justify-between gap-3 border-b border-ink-100 px-4 pb-3 pt-4 dark:border-ink-800 sm:px-5" data-testid="week-head">
           <div className="min-w-0">
-            <h2 className="text-label font-bold uppercase text-ink-500 dark:text-ink-400">{L('Quality sets this week', 'Качественные подходы за неделю')}</h2>
+            <h2 className="text-label font-bold uppercase text-ink-500 dark:text-ink-400">{L('Quality sets in 7 days', 'Качественные подходы за 7 дней')}</h2>
             <div className="mt-1 font-display text-num-lg font-extrabold tabular-nums text-ink-900 dark:text-white" data-testid="week-sets">{fmt(weekQualitySets(a, data))}</div>
           </div>
           {a.learning.active && <Badge tone="warn">{L('PROVISIONAL', 'ПРЕДВ.')}</Badge>}
@@ -165,7 +134,7 @@ export function DashboardPage() {
         {groups.map((g) => (
           <section key={g.group} data-testid={`week-group-${g.group}`}>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-4 pb-1 pt-4 text-label font-bold uppercase text-ink-400 sm:px-5">
-              <span>{GROUP_TITLE[g.group]()}</span><span className="text-right">{g.group === 'done' ? '' : L('Left this week', 'Осталось за неделю')}</span>
+              <span>{GROUP_TITLE[g.group]()}</span><span className="text-right">{g.group === 'done' ? '' : L('Sets left', 'Осталось')}</span>
             </div>
             <ul className="divide-y divide-ink-100 dark:divide-ink-800/70">
               {g.muscles.map((m) => <MuscleRow key={m.muscle} m={m} fits={fits} open={open === m.muscle} onToggle={() => setOpen(open === m.muscle ? null : m.muscle)} />)}
@@ -213,9 +182,12 @@ function MuscleRow({ m, fits, open, onToggle }: { m: MuscleWeek; fits: TodayFits
           </span>
         </div>
         <div className="mt-2"><VolumeBar completed={m.completed} preferred={m.target.preferred} min={m.target.min} level={m.level} today={weekChip(m, fits) === 'today' ? todaySets(m, fits) : 0} height={6} /></div>
+        {m.nextToLeave && todaySets(m, fits) > Math.max(0, m.target.preferred - m.completed) + 0.25 && (
+          <p className="mt-1.5 text-xs leading-snug text-ink-500 dark:text-ink-400" data-testid="leaving-note">{L(`${fmt(m.nextToLeave.sets)} of these leave the 7 days on ${formatDate(m.nextToLeave.date, { weekday: 'short', day: 'numeric', month: 'short' })}`, `${fmt(m.nextToLeave.sets)} из них выйдут из 7 дней: ${formatDate(m.nextToLeave.date, { weekday: 'short', day: 'numeric', month: 'short' })}`)}</p>
+        )}
         {m.levelNote && <p className={cx('mt-1.5 text-xs leading-snug', LEVEL_TEXT[m.level])} data-testid="level-note">{m.levelNote}</p>}
       </button>
-      {open && <div className="px-4 pb-4 sm:px-5"><MuscleDetail m={m} /></div>}
+      {open && <div className="px-4 pb-4 sm:px-5"><MuscleDetail m={m} fits={fits} /></div>}
     </li>
   );
 }
@@ -223,7 +195,7 @@ function MuscleRow({ m, fits, open, onToggle }: { m: MuscleWeek; fits: TodayFits
 const GROUP_TITLE: Record<WeekGroup, () => string> = {
   today: () => L('Today', 'Сегодня'),
   later: () => L('Next time', 'В следующий раз'),
-  done: () => L('Done this week', 'Готово на этой неделе'),
+  done: () => L('On target', 'Цель выполнена'),
 };
 
 /** One small tag: today's share, or recovery (never both). */
@@ -236,21 +208,27 @@ function statusChip(m: MuscleWeek, fits: TodayFits) {
 }
 
 /** Opened on tap: the plain-language reason, the quality breakdown and the exercises for this muscle. */
-function MuscleDetail({ m }: { m: MuscleWeek }) {
+function MuscleDetail({ m, fits }: { m: MuscleWeek; fits: TodayFits }) {
+  const room = todaySets(m, fits);
   const a = useAnalysis();
   const data = useData();
   const names = useNames();
   const st = m.volume.status;
   // How much this number rests on an exercise mapping the audit left uncertain (shown only when it matters).
   const spread = useMemo(() => {
-    const week = data.workouts.filter((w) => w.date >= a.week.start && w.date <= a.today);
+    const week = data.workouts.filter((w) => w.date >= a.window.start && w.date <= a.today);
     return mappingSpread(week, a.registry, data.settings.quality, data.exerciseOverrides)[m.muscle];
   }, [data, a, m.muscle]);
   const series = a.progression.filter((p) => (a.registry.get(p.exerciseId)?.contributions[m.muscle] ?? 0) >= 0.75).slice(0, 4);
   return (
     <div className="space-y-3 text-sm">
       <p className="leading-relaxed text-ink-700 dark:text-ink-200">
-        {L(`${fmt(m.completed)} of ${fmt(m.target.preferred)} quality sets done${m.target.provisional ? ' (provisional target)' : ''}.`, `Сделано ${fmt(m.completed)} из ${fmt(m.target.preferred)} качественных подходов${m.target.provisional ? ' (предварительная цель)' : ''}.`)} {m.todayShare > 0 ? L(`Today ≈ ${fmt(m.todayShare)}${m.doneToday > 0 ? ` (${fmt(m.doneToday)} done)` : ''}.`, `Сегодня ≈ ${fmt(m.todayShare)}${m.doneToday > 0 ? ` (сделано ${fmt(m.doneToday)})` : ''}.`) : m.todayNote ? L(`Today: ${m.todayNote}.`, `Сегодня: ${m.todayNote}.`) : ''}
+        {L(`${fmt(m.completed)} of ${fmt(m.target.preferred)} quality sets done${m.target.provisional ? ' (provisional target)' : ''}.`, `Сделано ${fmt(m.completed)} из ${fmt(m.target.preferred)} качественных подходов${m.target.provisional ? ' (предварительная цель)' : ''}.`)} {isOpen(m.todayOpen - room) ? L(`${displaySets(m.todayOpen).text} due now; today's workout has room for ${isOpen(room) ? displaySets(room).text : 'none'}.`, `Пора сделать ${displaySets(m.todayOpen).text}; в сегодняшнюю тренировку ${isOpen(room) ? `помещается ${displaySets(room).text}` : 'не помещается'}.`)
+          : m.todayShare > 0 ? L(`Today ≈ ${fmt(m.todayShare)}${m.doneToday > 0 ? ` (${fmt(m.doneToday)} done)` : ''}.`, `Сегодня ≈ ${fmt(m.todayShare)}${m.doneToday > 0 ? ` (сделано ${fmt(m.doneToday)})` : ''}.`) : m.todayNote ? L(`Today: ${m.todayNote}.`, `Сегодня: ${m.todayNote}.`) : ''}
+      </p>
+      <p className="text-xs text-ink-500" data-testid="window-note">
+        {m.nextToLeave && L(`${fmt(m.nextToLeave.sets)} of them leave the 7 days on ${formatDate(m.nextToLeave.date, { weekday: 'short', day: 'numeric', month: 'short' })}. `, `${fmt(m.nextToLeave.sets)} из них выйдут из 7 дней ${formatDate(m.nextToLeave.date, { day: 'numeric', month: 'long' })}. `)}
+        {L('New sets become due every day; nothing resets on Monday.', 'Новые подходы набираются каждый день; в понедельник ничего не обнуляется.')}
       </p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-xl bg-ink-50 p-3 text-xs dark:bg-ink-950 sm:grid-cols-4">
         <Fact k={L('Sets performed', 'Выполнено подходов')} v={fmt(m.volume.rawWorkingSets)} />
@@ -348,7 +326,7 @@ function WeekStrip() {
   const a = useAnalysis();
   const data = useData();
   const [add, setAdd] = useState(false);
-  const eff = useMemo(() => effortDistribution(data.workouts, a.week), [data.workouts, a.week]);
+  const eff = useMemo(() => effortDistribution(data.workouts, a.window), [data.workouts, a.window]);
   const last = latestWeighIn(data.body);
   const avg = rollingAverage(data.body, a.today);
   const trend = weeklyTrend(data.body, a.today);
@@ -375,9 +353,9 @@ function WeekStrip() {
 
 // ---------------------------------------------------------------- More details (on demand)
 
-/** This week's working sets, each counted once and weighted by quality (never summed across muscles). */
+/** The last 7 days' working sets, each counted once and weighted by quality (never summed across muscles). */
 function weekQualitySets(a: ReturnType<typeof useAnalysis>, data: ReturnType<typeof useData>): number {
-  return qualitySetTotal(data.workouts.filter((w) => w.date >= a.week.start && w.date <= a.today), a.registry, data.settings.quality);
+  return qualitySetTotal(data.workouts.filter((w) => w.date >= a.window.start && w.date <= a.today), a.registry, data.settings.quality);
 }
 
 function MoreDetails() {
@@ -388,7 +366,7 @@ function MoreDetails() {
   const lastComplete = [...a.weeks].reverse().find((w) => w.complete);
   const lastReport = lastComplete ? weeklyReport(lastComplete, a, data) : null;
   const quality = weekQualitySets(a, data);
-  const unknownEffort = effortDistribution(data.workouts, { start: a.week.start, end: a.today }).unknown;
+  const unknownEffort = effortDistribution(data.workouts, a.window).unknown;
   return (
     <div className="mt-2 space-y-4">
       <Card>
@@ -397,7 +375,7 @@ function MoreDetails() {
       </Card>
       <Card>
         <dl className="grid grid-cols-2 gap-3 text-xs">
-          <Fact k={L('Sessions this week', 'Тренировок за неделю')} v={a.sessionsThisWeek} />
+          <Fact k={L('Workouts in 7 days', 'Тренировок за 7 дней')} v={a.sessionsInWindow} />
           <Fact k={L('Quality sets (each set once)', 'Качественные подходы (каждый один раз)')} v={fmt(quality)} />
           <Fact k={L('Working sets', 'Рабочие подходы')} v={a.current.totalWorkingSets} />
           <Fact k={L('Sets with unknown effort', 'Подходы без оценки усилия')} v={unknownEffort} />

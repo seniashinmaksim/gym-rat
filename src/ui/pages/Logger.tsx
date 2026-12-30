@@ -1219,11 +1219,11 @@ function LiveRemaining({ sessionEff }: { sessionEff: Partial<Record<MuscleId, nu
         <div className={cx(touched.length > 0 && 'mt-4 border-t border-ink-100 pt-3 dark:border-ink-800')}>
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{L('Still due today', 'Ещё на сегодня')}</div>
           <div className="flex flex-wrap gap-1.5">
-            {open.map((m) => <Badge key={m.muscle}>{names.muscle(m.muscle)} {displaySets(m.todayOpen).text} · {fmt(m.remainingToPreferred)} {L('wk', 'на нед.')}</Badge>)}
+            {open.map((m) => <Badge key={m.muscle}>{names.muscle(m.muscle)} {displaySets(m.todayOpen).text} · {fmt(m.remainingToPreferred)} {L('in 7 d', 'за 7 дн.')}</Badge>)}
           </div>
         </div>
       )}
-      {!touched.length && !open.length && <p className="text-sm text-ink-500">{L('All targets met this week.', 'Все цели этой недели выполнены.')}</p>}
+      {!touched.length && !open.length && <p className="text-sm text-ink-500">{L('Nothing is due now.', 'Сейчас подходы не нужны.')}</p>}
     </Card>
   );
 }

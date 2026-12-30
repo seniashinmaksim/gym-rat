@@ -120,13 +120,16 @@ describe('Russian text is short and complete', () => {
   });
 });
 
-describe('H.3 #6 — recovery before the next usual session (week not met)', () => {
+describe('H.3 #6 — recovery before the next usual session (sets due that day)', () => {
   // Mon / Wed / Fri, chest 4 each. Today Monday: 10 pec-deck sets → chest 10 → 60 + 12 (large, > 9) = 72 h. Wednesday is
-  // 48 h later → 24 h left (≥ 12: a limit); Wednesday's pec deck trains chest directly and the week still needs 12 − 10 = 2.
+  // 48 h later → 24 h left (≥ 12: a limit); Wednesday's pec deck trains chest directly. Target 20 (2.86 a day,
+  // one session = 10): 10 − 10 + 2 × 2.86 = 5.7 sets are due on Wednesday → a recovery limit.
   it('10 chest sets today → chest still recovering by Wednesday', () => {
     const mwf: Workout[] = [];
     for (const [m, w2, f] of [['2026-10-19', '2026-10-21', '2026-10-23'], ['2026-10-26', '2026-10-28', '2026-10-30'], ['2026-11-02', '2026-11-04', '2026-11-06'], ['2026-11-09', '2026-11-11', '2026-11-13']]) mwf.push(day(m, [pec(4)]), day(w2, [pec(4)]), day(f, [pec(4)]));
-    const { d, a, w } = setup(mwf, []);
+    const { d: d0, w } = setup(mwf, []);
+    const d = { ...d0, settings: { ...d0.settings, targetOverrides: { chest: { min: 6, preferred: 20, max: 24 } } } };
+    const a = analyze(d, NOW);
     const f = forwardChecks({ data: d, analysis: a, workout: w, exerciseId: 'pec_deck', sets: 10 });
     expect(f.map((x) => [x.check, x.severity, x.date, x.muscle, x.hoursLeft])).toEqual([['recovery', 'limit', '2026-11-18', 'chest', 24]]);
     expect(f[0].text).toBe('Chest still recovering by Wednesday\'s session.');

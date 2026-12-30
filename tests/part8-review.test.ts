@@ -48,8 +48,8 @@ describe('#2 a moved exercise respects Replace (exclude) and the pain hold', () 
 });
 
 describe('#3 / #4 forward checks count today once and use what else is planned today', () => {
-  // Usual Mon pec deck / Tue machine curls / Thu legs; today Monday; biceps target 10. 4 curls done today, 2 more →
-  // biceps 6 → 36 h; Tuesday (24 h) has curls (biceps 1.0) → 12 h left = a limit; week: 10 − 6 = 4 still open → recovery.
+  // Usual Mon pec deck / Tue machine curls / Thu legs; today Monday; biceps target 20 (one session = 10). 4 curls done today, 2 more →
+  // biceps 6 → 36 h; Tuesday (24 h) has curls (biceps 1.0) → 12 h left = a limit; due on Tuesday: 10 − 6 + 2.86 = 6.86 ≥ 5 → recovery.
   const hist: Workout[] = [];
   for (const [m, t, th] of [['2026-10-19', '2026-10-20', '2026-10-22'], ['2026-10-26', '2026-10-27', '2026-10-29'], ['2026-11-02', '2026-11-03', '2026-11-05'], ['2026-11-09', '2026-11-10', '2026-11-12']]) {
     hist.push(day(m, [ex('pec_deck', times(4, () => set(40, 12, 2)), 'pd')]), day(t, [ex('machine_biceps_curl', times(3, () => set(30, 10, 2)), 'bc')]), day(th, [ex('leg_extension', times(3, () => set(50, 12, 2)), 'le')]));
@@ -57,7 +57,7 @@ describe('#3 / #4 forward checks count today once and use what else is planned t
   const NOW = new Date('2026-11-16T17:40:00Z');
   it('#3 recovery finding with 4 done + 2 more (no double count of today)', () => {
     const live = workout('2026-11-16', [ex('machine_biceps_curl', times(4, () => set(30, 10, 1)), 'bc')], { startTime: '17:00' });
-    const d = data([...hist, live]); d.settings = { ...d.settings, targetOverrides: { biceps: { min: 6, preferred: 10, max: 14 } } };
+    const d = data([...hist, live]); d.settings = { ...d.settings, targetOverrides: { biceps: { min: 6, preferred: 20, max: 24 } } };
     const f = forwardChecks({ data: d, analysis: analyze(d, NOW), workout: live, exerciseId: 'machine_biceps_curl', sets: 2 });
     expect(f.map((x) => [x.check, x.severity, x.date])).toEqual([['recovery', 'limit', '2026-11-17']]);
   });

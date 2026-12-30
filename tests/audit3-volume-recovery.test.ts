@@ -6,6 +6,7 @@
  * `it.fails(...)` = a place where the code does NOT give the documented / hand value (the comment says expected vs
  * actual and how it is classified). Nothing under src/ was changed.
  */
+import { sessionWindowH } from '../src/domain/weekPlan';
 import { describe, expect, it } from 'vitest';
 import { analyze, displaySets, isOpen, openOfShare, weekChip } from '../src/domain/analysis';
 import { sessionEndVirtualMs } from '../src/domain/dates';
@@ -15,7 +16,6 @@ import { assessSet, countedSetCount } from '../src/domain/quality';
 import { baseWindowHours, conditionsExtraH, estimateRecovery, todayExtraH, windowHours } from '../src/domain/recovery';
 import { buildRegistry, resolveCoefficients } from '../src/domain/registry';
 import { computeVolume, qualitySetTotal } from '../src/domain/volume';
-import { fitToday, sessionWindowH } from '../src/domain/weekPlan';
 import type { AppData } from '../src/domain/appdata';
 import type { Workout, WorkoutSet } from '../src/domain/types';
 import { data as fixtureData, ex, set, workout } from './fixtures';
@@ -254,9 +254,8 @@ describe('3 — weekly targets, deload, individual level', () => {
     expect(run(block('2026-11-16', '2026-11-24')).targets.chest.preferred).toBe(12); // ended yesterday
     expect(run(block('2026-11-26', null)).targets.chest.preferred).toBe(12); // starts tomorrow
     expect(run(block('2026-11-25', null), { targetOverrides: { chest: { min: 8, preferred: 14, max: 20 } } }).targets.chest).toMatchObject({ min: 4, preferred: 7, max: 10 });
-    // Today's share in the deload: per-session cap max(3, round(6 × 0.6)) = 4; Wednesday → 5 days left, 3 sessions / week
-    // assumed → round(15 / 7) = 2 sessions left → share min(4, 6, ceil(6 / 2)) = 3.
-    expect([mw(a, 'chest').sessionCap, mw(a, 'chest').todayShare]).toEqual([4, 3]);
+    // Today's share in the deload: per session max(3, round(6 × 0.6)) = 4; nothing logged → one session is owed → 4.
+    expect([mw(a, 'chest').sessionCap, mw(a, 'chest').todayShare]).toEqual([4, 4]);
   });
   it('individual level after Learning Mode: 5 identical weeks of 8 chest sets, stalled → +2 (large muscle, baseline ≥ 8)', () => {
     // Mon + Thu, pec deck 4 × 12 @ 50 kg RIR 2, weeks of 19 Oct … 16 Nov (first workout on a Monday: no partial week).
@@ -274,13 +273,11 @@ describe('3 — weekly targets, deload, individual level', () => {
     expect([t.source, t.volumeAction, t.preferred, t.min, t.max]).toEqual(['reference', 'increase', 12, 6, 18]);
     // Front delts got 0.25 × 8 = 2 a week → observation "hold"; the target is the reference 6.
     expect([a.targets.front_delts.baseline, a.targets.front_delts.preferred, a.targets.front_delts.volumeAction]).toEqual([2, 6, 'hold']);
-    // Week fit (usual days Mon + Thu; today Wednesday, nothing done this week): 12 left, cap round(12 × 0.6) = 7,
-    // 2 sessions / week → round(2 × 5 / 7) = 1 session left → even share min(7, 12, 12) = 7.
-    // 7 today → window 48 h → Thursday (24 h) is inside → 7 in total; 6 / 5 / 4 today: 36 h → still inside.
-    // 3 today → window 24 h → Thursday fits (24 ≥ 18) with up to 7 → 10 of 12 → share 3, 2 do not fit.
+    // Daily pace: 8 a week under a target of 12 → a full session (round(12 × 0.6) = 7) is owed on Wednesday; the last
+    // 7 days (19 … 25 Nov) hold Thursday's 4 sets → 8 left.
     expect(a.usualDays).toEqual([1, 4]);
     const c = mw(a, 'chest');
-    expect([c.sessionCap, c.todayShare, c.carryOver, c.shareRaised, c.todayOpen]).toEqual([7, 3, 2, false, 3]);
+    expect([c.sessionCap, c.todayShare, c.todayOpen, c.completed, c.remainingToPreferred]).toEqual([7, 7, 7, 4, 8]);
   });
 });
 
@@ -296,33 +293,27 @@ describe("4 — today's share, week fit, sets-left display", () => {
     expect(displaySets(0.75)).toMatchObject({ value: 1, approx: true });
     expect([isOpen(0.49), isOpen(0.5)]).toEqual([false, true]);
   });
-  it('share by weekday with no history (3 sessions / week assumed): chest 12, cap 7', () => {
+  it('no history: one session (7 of 12) is owed on any weekday', () => {
     const at = (iso: string) => mw(analyze(data([]), new Date(iso)), 'chest');
-    // Mon: 7 days → round(3) = 3 sessions → ceil(12 / 3) = 4. Wed: round(15 / 7) = 2 → 6. Thu: round(12 / 7) = 2 → 6.
-    // Fri: round(9 / 7) = 1 → min(7, 12) = 7, carry-over 5. Sun: round(3 / 7) = 0 → at least 1 → 7.
-    expect(at('2026-11-23T10:00:00Z').todayShare).toBe(4);
-    expect(at('2026-11-25T10:00:00Z').todayShare).toBe(6);
-    expect(at('2026-11-26T10:00:00Z').todayShare).toBe(6);
-    expect([at('2026-11-27T10:00:00Z').todayShare, at('2026-11-27T10:00:00Z').carryOver]).toEqual([7, 5]);
-    expect(at('2026-11-29T23:00:00Z').todayShare).toBe(7);
+    for (const day of ['23', '25', '26', '27', '29']) expect(at(`2026-11-${day}T10:00:00Z`).todayShare, day).toBe(7);
   });
   it("the share is fixed for the day; today's own sets never hold the muscle; open value is raw", () => {
-    // Today (Wed): pec deck 50 × 12, RIR 2, RIR 2, no RIR → 1 + 1 + 0.75 = 2.75 done. Share stays 6 → open 3.25 → shown ≈3.5.
+    // Today (Wed): pec deck 50 × 12, RIR 2, RIR 2, no RIR → 1 + 1 + 0.75 = 2.75 done. Share stays 7 → open 4.25 → shown ≈4.5.
     const today = workout('2026-11-25', [ex('pec_deck', [set(50, 12, 2), set(50, 12, 2), set(50, 12, null)])], { startTime: '08:00', endTime: '09:00' });
     const c = mw(analyze(data([today]), NOW), 'chest');
-    expect([c.doneToday, c.todayShare, c.todayOpen, c.todayLeft, c.todayBlocked]).toEqual([2.75, 6, 3.25, 3.5, false]);
+    expect([c.doneToday, c.todayShare, c.todayOpen, c.todayLeft, c.todayBlocked]).toEqual([2.75, 7, 4.25, 4.5, false]);
   });
-  it('Monday week boundary: the weekly count restarts, the recovery does not', () => {
+  it('Monday changes nothing: neither the count nor the recovery restarts', () => {
     // Sunday 22 Nov 18:00: 10 pec-deck sets (RIR 2) → chest 10 → window 60 + 12 (large, > 9) = 72 h → until Wed 18:00.
     const sun = workout('2026-11-22', [ex('pec_deck', n(10, () => set(50, 12, 2)))], { startTime: '17:00', endTime: '18:00' });
     const at = (iso: string) => mw(analyze(data([sun]), new Date(iso)), 'chest');
     const mon = at('2026-11-23T10:00:00Z');
-    expect([mon.completed, mon.remainingToPreferred, mon.todayBlocked, mon.todayShare, mon.recovery.windowHours, mon.recovery.hoursLeft]).toEqual([0, 12, true, 0, 72, 56]);
+    expect([mon.completed, mon.remainingToPreferred, mon.todayBlocked, mon.todayShare, mon.recovery.windowHours, mon.recovery.hoursLeft]).toEqual([10, 2, true, 0, 72, 56]);
     expect(weekChip(mon)).toBe('recovering');
-    // 6 h tolerance: 7 h left (Wed 11:00) holds, 6 h left (Wed 12:00) does not; share then 12 ÷ 2 = 6.
+    // 6 h tolerance: 7 h left (Wed 11:00) holds, 6 h left (Wed 12:00) does not; owed then 7 − 10 + 3 × 1.71 = 2.14 → 2.
     expect(at('2026-11-25T11:00:00Z').todayBlocked).toBe(true);
     const free = at('2026-11-25T12:00:00Z');
-    expect([free.todayBlocked, free.todayShare, free.recovery.hoursLeft]).toEqual([false, 6, 6]);
+    expect([free.todayBlocked, free.todayShare, free.recovery.hoursLeft]).toEqual([false, 2, 6]);
     expect(at('2026-11-25T18:00:00Z').recovery.status).toBe('likely_recovered');
   });
   // ROUNDING (d): `hoursLeft` is rounded to whole hours BEFORE it is compared with the 6 h tolerance (analysis.ts:229,
@@ -332,43 +323,16 @@ describe("4 — today's share, week fit, sets-left display", () => {
     const sun = workout('2026-11-22', [ex('pec_deck', n(10, () => set(50, 12, 2)))], { startTime: '17:00', endTime: '18:00' });
     expect(mw(analyze(data([sun]), new Date('2026-11-25T11:35:00Z')), 'chest').todayBlocked).toBe(true);
   });
-  // ROUNDING (d) / CODE vs CLAUDE.md "every calculation uses the RAW open value … under half a set is nothing to do":
-  // the weekly remainder is rounded to halves (analysis.ts:228) BEFORE the share is taken, so a raw 0.25 sets left becomes
-  // a share of 0.5 and counts as open. Mon 6 × RIR 2 = 6; Tue 5 × RIR 2 + 1 without RIR = 5.75 → 11.75 of 12 → raw 0.25 left.
-  it('FIXED (third analysis) — was: 0.25 sets left of the week (< 0.5 = nothing to do) is shown as 0.5 open today', () => {
+  // Mon 6 × RIR 2 = 6; Tue 5 × RIR 2 + 1 without RIR = 5.75 → 11.75 of 12 → raw 0.25 left, under half a set.
+  it('0.25 sets left (< 0.5 = nothing to do) opens nothing', () => {
     const monW = workout('2026-11-23', [ex('pec_deck', n(6, () => set(50, 12, 2)))]);
     const tueW = workout('2026-11-24', [ex('pec_deck', [...n(5, () => set(50, 12, 2)), set(50, 12, null)])]);
-    const c = mw(analyze(data([monW, tueW]), new Date('2026-11-27T18:00:00Z')), 'chest');
+    const c = mw(analyze(data([monW, tueW]), new Date('2026-11-25T18:00:00Z')), 'chest');
     expect(c.completed).toBe(11.75);
-    expect(isOpen(c.todayOpen)).toBe(false); // actual: todayShare 0.5, todayOpen 0.5, chip "today"
+    // Pace: 7 − 6 + 1.71 = 2.71; − 5.75 + 1.71 = −1.32 → nothing due.
+    expect([isOpen(c.todayOpen), c.targetMet]).toEqual([false, true]);
   });
 
-  it('week fit by hand', () => {
-    // 12 left, cap 7, even share 4, later days +2 and +4, large: 4 today (36 h) → day 2 is 48 h away (≥ 30) → 4 → 4 → fits.
-    expect(fitToday({ remaining: 12, cap: 7, base: 4, later: [2, 4], large: true, toleranceH: 6 })).toEqual({ share: 4, reachable: 12, shortBy: 0, raised: false });
-    // 10 left, cap 7, even share 5, tomorrow only: 5 / 6 / 7 today keep tomorrow inside the window (36 / 36 / 48 h, need ≤ 30);
-    // 4 too (36 h); 3 today (24 h → 24 ≥ 18) + 7 tomorrow = 10 → share 3.
-    expect(fitToday({ remaining: 10, cap: 7, base: 5, later: [1], large: true, toleranceH: 6 })).toEqual({ share: 3, reachable: 10, shortBy: 0, raised: false });
-    // raised: 8 left, cap 7, even share 4, next usual day in 2 days, large: 4 today → day 2 fits (48 ≥ 30) → 4 + 4 = 8, no raise.
-    expect(fitToday({ remaining: 8, cap: 7, base: 4, later: [2], large: true, toleranceH: 6 }).share).toBe(4);
-    // no later day: 9 left, cap 7, even share 3 → 3 … 6 reach less than 7 → share 7 (raised), 2 do not fit.
-    expect(fitToday({ remaining: 9, cap: 7, base: 3, later: [], large: false, toleranceH: 6 })).toEqual({ share: 7, reachable: 7, shortBy: 2, raised: true });
-    // the tolerance is inclusive: a 36 h window and a day 24 h away fit with 12 h tolerance (24 ≥ 24), not with 11.
-    expect(fitToday({ remaining: 8, cap: 4, base: 4, later: [1], large: false, toleranceH: 12 }).shortBy).toBe(0);
-    expect(fitToday({ remaining: 8, cap: 4, base: 4, later: [1], large: false, toleranceH: 11 }).shortBy).toBeGreaterThan(0);
-    expect(fitToday({ remaining: 0, cap: 7, base: 0, later: [1], large: true, toleranceH: 6 }).share).toBe(0);
-  });
-  // CODE WRONG (weekPlan.ts:124, also :158–159 for the extra session): the fallback loop over SMALLER shares calls
-  // bestLater without `todayExtraH`, so what is known today (soreness, sleep, fatigue, ≥ 2 failure sets, a new exercise)
-  // lengthens today's window for shares ≥ the even share but not for smaller ones.
-  // By hand, 12 left, cap 7, even share 6, tomorrow only, not large, + 24 h today (soreness 3):
-  //   6 today → 36 + 24 = 60 h, 7 → 48 + 24 = 72 h; 5 / 4 → 60 h; 3 / 2 / 1 → 24 + 24 = 48 h: tomorrow (24 h) needs ≤ 30 h
-  //   → never fits → the most that fits is 7 today, 5 short.
-  // Code: 3 today is given a 24 h window → tomorrow "fits" with 7 → share 3, reachable 10, 2 short.
-  it('FIXED (third analysis) — was: the fallback to a smaller share forgets today\'s extra hours (share 3 / 2 short instead of 7 / 5 short)', () => {
-    const f = fitToday({ remaining: 12, cap: 7, base: 6, later: [1], large: false, toleranceH: 6, todayExtraH: 24 });
-    expect([f.share, f.shortBy]).toEqual([7, 5]);
-  });
 });
 
 // =================================================================== 5. the ONE recovery window
