@@ -157,7 +157,7 @@ export const VIEWS = [
       e('volume', 'recovery'), e('sessionend', 'recovery'), e('volume', 'weekly'), e('volume', 'analyze', 'agg'),
       e('perf', 'prog'), e('bodyidx', 'analyze', 'call', 'passed into buildProgression as the body-weight callback'), e('prog', 'analyze', 'agg'), e('recovery', 'analyze', 'agg'), e('targets', 'analyze', 'agg'), e('weekly', 'analyze', 'agg'),
       e('pace', 'analyze', 'call', 'the last 28 days, each with its own week’s target'), e('due', 'analyze', 'cond', '0 while an earlier session holds the muscle'), e('usual', 'analyze', 'agg'),
-      e('analyze', 'ui_analysis', 'ui'),
+      e('analyze', 'ui_analysis', 'ui', 'one result for the whole screen', { via: ['src/ui/hooks#sharedAnalysis'] }),
       e('analyze', 'choice', 'data', 'planRecovery, muscles, progression', { field: 'planRecovery' }),
       e('analyze', 'upcoming', 'data', 'usual training days', { field: 'usualDays' }), e('upcoming', 'forward'),
       e('analyze', 'prescribe', 'data', 'muscles (today’s share)', { field: 'muscles' }),
@@ -198,7 +198,7 @@ export const VIEWS = [
       e('pace', 'analyze', 'call', 'the last 28 days, each with its own week’s target'), e('due', 'analyze', 'cond', '0 while an earlier session holds the muscle'),
       e('recovery', 'analyze', 'agg'),
       e('openshare', 'analyze', 'agg'), e('openshare', 'choice'), e('display', 'ui_week', 'ui', 'sets left shown', { via: ['src/ui/pages/Dashboard#statusChip', 'src/ui/pages/Dashboard#MuscleRow'] }), e('display', 'ui_picker', 'ui'),
-      e('analyze', 'ui_analysis', 'ui'), e('ui_analysis', 'ui_week', 'ui'), e('weekchip', 'ui_week', 'ui', 'the chip of each muscle', { via: ['src/ui/pages/Dashboard#statusChip', 'src/ui/pages/Dashboard#MuscleRow'] }), e('mapspread', 'ui_muscledetail', 'ui'), e('deload', 'ui_week', 'ui'),
+      e('analyze', 'ui_analysis', 'ui', 'one result for the whole screen', { via: ['src/ui/hooks#sharedAnalysis'] }), e('ui_analysis', 'ui_week', 'ui'), e('weekchip', 'ui_week', 'ui', 'the chip of each muscle', { via: ['src/ui/pages/Dashboard#statusChip', 'src/ui/pages/Dashboard#MuscleRow'] }), e('mapspread', 'ui_muscledetail', 'ui'), e('deload', 'ui_week', 'ui'),
     ],
   },
   {
@@ -211,7 +211,7 @@ export const VIEWS = [
       e('prog', 'analyze', 'agg'),
       e('trend', 'prescribe'), e('nextload', 'prescribe'), e('preload', 'prescribe'), e('shortrest', 'nextload', 'call', 'rest insight', { via: ['src/domain/progression#restInsight'] }),
       e('prog', 'baseline', 'data', 'the history’s sessions', { field: 'sessions' }),
-      e('analyze', 'ui_analysis', 'ui'), e('ui_analysis', 'ui_strength', 'ui'), e('baseline', 'ui_progress', 'ui'),
+      e('analyze', 'ui_analysis', 'ui', 'one result for the whole screen', { via: ['src/ui/hooks#sharedAnalysis'] }), e('ui_analysis', 'ui_strength', 'ui'), e('baseline', 'ui_progress', 'ui'),
     ],
   },
   {

@@ -147,7 +147,7 @@ export const SEED_EXERCISES: ExerciseDef[] = [
     'Plate-loaded row; lever ratio varies by machine.',
     'Тяга с нагрузкой дисками; соотношение рычага зависит от тренажёра.'),
   ex('straight_arm_pulldown', 'Straight-arm pulldown', 'Пуловер на блоке', ['straight arm pushdown', 'cable pullover', 'пуловер в кроссовере'],
-    'vertical_pull', 'isolation', 'cable', { lats: 1, triceps: 0.25, upper_back: 0.25 }, [10, 15], 90,
+    'vertical_pull', 'isolation', 'cable', { lats: 1, triceps: 0.25, upper_back: 0.25, rear_delts: 0.25 }, [10, 15], 90,
     'Shoulder extension without elbow flexion — lats without meaningful biceps work.',
     'Разгибание плеча без сгибания локтя — широчайшие без значимой работы бицепса.'),
   ex('shrug', 'Shrug', 'Шраги', ['barbell shrug', 'dumbbell shrug', 'шраги'],

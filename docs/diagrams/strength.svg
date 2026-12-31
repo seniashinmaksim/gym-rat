@@ -21,7 +21,7 @@
 <path d="M890,166 C1095,166 1095,92 1300,92" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#m-call)" opacity="0.85"><title>preload → prescribe (call)</title></path>
 <path d="M570,92 C775,92 775,166 980,166" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#m-call)" opacity="0.85"><title>shortrest → nextload (call): rest insight</title></path>
 <path d="M1210,240 C1255,240 1255,403 1210,403" fill="none" stroke="#0891b2" stroke-width="1.6" stroke-dasharray="2 3" marker-end="url(#m-data)" opacity="0.85"><title>prog → baseline (data): the history’s sessions · field sessions</title></path>
-<path d="M1210,321.5 C1415,321.5 1415,151 1620,151" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>analyze → ui_analysis (ui)</title></path>
+<path d="M1210,321.5 C1415,321.5 1415,151 1620,151" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>analyze → ui_analysis (ui): one result for the whole screen</title></path>
 <path d="M1850,151 C1895,151 1895,84.5 1850,84.5" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>ui_analysis → ui_strength (ui)</title></path>
 <path d="M1210,403 C1415,403 1415,217.5 1620,217.5" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>baseline → ui_progress (ui)</title></path>
 <g><title>src/domain/progression#sessionPerf · rules: index_scale, index_basis · basis: heuristic</title>

@@ -459,6 +459,15 @@ Rules specific to these movements:
 - **The plan runs the "move it" check BEFORE planning** (`setsWithoutLimit`): fewer sets, else another exercise, else the muscle waits for the next workout (named under "Not today"). A count kept low is stored as `generated.items[].maxSets` (optional) and the live re-check does not raise it. Exercises the owner moved or picked are never touched.
 - Tests: `tests/reach.test.ts`; before / after over 12 simulated rhythms: docs/FORMULA_DEPENDENCY_MAP.md §16.
 
+## W. Muscle-credit re-check (owner 2026-12-31)
+
+- All 84 exercises were re-read against their siblings, new PubMed searches, and the engine (4 sets of each → exactly 4 × coefficient per muscle). Unchanged: pull-up biceps 0.5 (0.75 underhand), rear delts and forearms 0.25; deadlift forearms 0.25 (grip often limits the set), RDL and shrug forearms 0.
+- **Changed:** straight-arm pulldown rear delts 0 → 0.25 (shoulder extension, as on every pulldown).
+- **Marked uncertain:** rear delts on pull-ups / assisted pull-ups 0.25, plausible to 0.5 (`mappingRanges.ts`): highest posterior-delt EMG in a review of 33 studies, but no growth trial. EMG alone never changes a coefficient.
+- Tests: `tests/exercise-audit.test.ts`, `tests/ux-limitations.test.ts`.
+
+- **One analysis per screen** (`ui/hooks.sharedAnalysis`): every component used to compute its own `analyze()`, which froze the Week screen for 2.3 s after each save (six months of data; now 0.1 s). The shared result is read-only and dropped when the vault locks.
+
 ## Developer notes
 
 ### Architecture

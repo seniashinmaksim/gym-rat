@@ -43,7 +43,7 @@ export interface Reference {
   limitations: string;
   confidence: Confidence;
   /** Date of the PubMed + Crossref check (2026-11-23 = Part 6 pass, 2026-11-24 = Part 7 pass). */
-  verifiedOn: '2026-11-21' | '2026-11-23' | '2026-11-24' | '2026-12-30';
+  verifiedOn: '2026-11-21' | '2026-11-23' | '2026-11-24' | '2026-12-30' | '2026-12-31';
 }
 
 /** Outcomes that are acute or mechanistic: may only support findings marked indirect. */

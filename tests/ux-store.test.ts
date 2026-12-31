@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import * as db from '../src/lib/db';
 import { store } from '../src/lib/store';
 import { createBackup } from '../src/lib/backup';
+import { analyze } from '../src/domain/analysis';
+import { holdsAnalysis, sharedAnalysis } from '../src/ui/hooks';
 import type { Workout } from '../src/domain/types';
 import { ex, set, workout } from './fixtures';
 
@@ -108,5 +110,26 @@ describe('review fixes', () => {
     store.lock();
     await store.unlock(PW);
     expect(store.getDraft(id)).toBeUndefined(); // the delete was not overtaken by the earlier write
+  });
+});
+
+describe('one shared analysis per screen (it used to be computed about 30 times after every save)', () => {
+  it('same data → the same object; a save, a new minute or another language → a new, correct one; locking drops it', async () => {
+    await freshVault();
+    await store.saveWorkout(workout('2026-11-20', [ex('pec_deck', [set(45, 12, 1)], 'pd_a')]));
+    const d1 = store.getState().data!;
+    const a1 = sharedAnalysis(d1, 1, 'en');
+    expect(sharedAnalysis(d1, 1, 'en')).toBe(a1);
+    expect(sharedAnalysis(d1, 2, 'en')).not.toBe(a1);
+    expect(sharedAnalysis(d1, 2, 'ru')).not.toBe(sharedAnalysis(d1, 2, 'en'));
+    const before = sharedAnalysis(d1, 2, 'en');
+    await store.saveWorkout(workout('2026-11-21', [ex('pec_deck', [set(45, 12, 1), set(45, 12, 1)], 'pd_a')]));
+    const d2 = store.getState().data!;
+    const after = sharedAnalysis(d2, 2, 'en');
+    expect(after).not.toBe(before);
+    expect(after.progression).toEqual(analyze(d2).progression);
+    expect(holdsAnalysis()).toBe(true);
+    store.lock();
+    expect(holdsAnalysis()).toBe(false); // nothing decrypted stays in memory
   });
 });

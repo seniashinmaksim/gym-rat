@@ -4844,61 +4844,82 @@
    "exported": true,
    "line": 14
   },
+  "src/ui/hooks#last": {
+   "file": "src/ui/hooks",
+   "name": "last",
+   "kind": "const",
+   "exported": false,
+   "line": 26
+  },
+  "src/ui/hooks#sharedAnalysis": {
+   "file": "src/ui/hooks",
+   "name": "sharedAnalysis",
+   "kind": "function",
+   "exported": true,
+   "line": 27
+  },
+  "src/ui/hooks#holdsAnalysis": {
+   "file": "src/ui/hooks",
+   "name": "holdsAnalysis",
+   "kind": "const",
+   "exported": true,
+   "line": 34
+  },
   "src/ui/hooks#analyzeWith": {
    "file": "src/ui/hooks",
    "name": "analyzeWith",
    "kind": "function",
    "exported": true,
-   "line": 21
+   "line": 36
   },
   "src/ui/hooks#useMinuteTick": {
    "file": "src/ui/hooks",
    "name": "useMinuteTick",
    "kind": "function",
    "exported": false,
-   "line": 25
+   "line": 40
   },
   "src/ui/hooks#useNames": {
    "file": "src/ui/hooks",
    "name": "useNames",
    "kind": "function",
    "exported": true,
-   "line": 45
+   "line": 60
   },
   "src/ui/hooks#applyTheme": {
    "file": "src/ui/hooks",
    "name": "applyTheme",
    "kind": "function",
    "exported": true,
-   "line": 64
+   "line": 79
   },
   "src/ui/hooks#initialTheme": {
    "file": "src/ui/hooks",
    "name": "initialTheme",
    "kind": "function",
    "exported": true,
-   "line": 75
+   "line": 90
   },
   "src/ui/hooks#useAutoLock": {
    "file": "src/ui/hooks",
    "name": "useAutoLock",
    "kind": "function",
    "exported": true,
-   "line": 86
+   "line": 101
   },
   "src/ui/hooks#usePhotoUrl": {
    "file": "src/ui/hooks",
    "name": "usePhotoUrl",
    "kind": "function",
    "exported": true,
-   "line": 112
+   "line": 127
   },
   "src/ui/hooks#useDraftSync": {
    "file": "src/ui/hooks",
    "name": "useDraftSync",
    "kind": "function",
    "exported": true,
-   "line": 134
+   "line": 149
   },
   "src/ui/Layout#NAV": {
    "file": "src/ui/Layout",
@@ -7622,7 +7643,7 @@
   },
   {
    "from": "src/domain/analysis#analyze",
-   "to": "src/ui/hooks#useAnalysis"
+   "to": "src/ui/hooks#sharedAnalysis"
   },
   {
    "from": "src/domain/analysis#displaySets",
@@ -19035,6 +19056,22 @@
   {
    "from": "src/ui/hooks#applyTheme",
    "to": "src/ui/Layout#Layout"
+  },
+  {
+   "from": "src/ui/hooks#last",
+   "to": "src/ui/hooks#holdsAnalysis"
+  },
+  {
+   "from": "src/ui/hooks#last",
+   "to": "src/ui/hooks#sharedAnalysis"
+  },
+  {
+   "from": "src/ui/hooks#last",
+   "to": "src/ui/hooks#useAutoLock"
+  },
+  {
+   "from": "src/ui/hooks#sharedAnalysis",
+   "to": "src/ui/hooks#useAnalysis"
   },
   {
    "from": "src/ui/hooks#useAnalysis",

@@ -15,8 +15,23 @@ export function useAnalysis(): Analysis {
   const data = useData();
   const minute = useMinuteTick();
   const appLang = useLang(); // reasons and notes are produced in the current language
-  return useMemo(() => analyze(data), [data, minute, appLang]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => sharedAnalysis(data, minute, appLang), [data, minute, appLang]);
 }
+
+/**
+ * ONE analysis for all components on a screen: about 30 of them ask for it, and each computing its own copy froze the
+ * Week screen for over 2 s after every save (six months of data, 2026-12-31). Data objects are replaced, never edited,
+ * so the same data, minute and language always mean the same result. Nobody may modify it.
+ */
+let last: { data: AppData; minute: number; lang: string; result: Analysis } | null = null;
+export function sharedAnalysis(data: AppData, minute: number, lang: string): Analysis {
+  if (!last || last.data !== data || last.minute !== minute || last.lang !== lang) last = { data, minute, lang, result: analyze(data) };
+  return last.result;
+}
+/** The vault was locked: nothing decrypted may stay in memory. */
+store.subscribe(() => { if (!store.getState().data) last = null; });
+/** For the test only: is a result held in memory? */
+export const holdsAnalysis = () => last !== null;
 
 export function analyzeWith(data: AppData) {
   return analyze(data);

@@ -43,6 +43,16 @@ describe('uncertain mappings: ranges from the audit, spread in weekly volume', (
     expect(s.triceps).toMatchObject({ effective: 2.25, low: 2.25, high: 3 });
     expect(s.front_delts).toMatchObject({ effective: 1.5, low: 1.5, high: 1.5, exerciseIds: [] }); // no range stated
   });
+  it('pull-ups 4 sets (RIR 2): biceps 2 and forearms 1 are firm, rear delts 1 may be up to 2, computed by hand', () => {
+    for (const id of ['pull_up', 'assisted_pull_up']) {
+      const w = workout('2026-11-17', [ex(id, [set(0, 8, 2), set(0, 8, 2), set(0, 8, 2), set(0, 8, 2)])]);
+      const s = mappingSpread([w], buildRegistry([], []), data([w]).settings.quality);
+      expect(s.rear_delts, id).toMatchObject({ effective: 1, low: 1, high: 2, exerciseIds: [id] });
+      expect(s.biceps, id).toMatchObject({ effective: 2, low: 2, high: 2 });
+      expect(s.forearms, id).toMatchObject({ effective: 1, low: 1, high: 1 });
+      expect(s.lats, id).toMatchObject({ effective: 4, low: 4, high: 4 });
+    }
+  });
   it('deadlift erectors 0.25 → up to 0.5; pec deck (verified) has no spread', () => {
     const w = workout('2026-11-17', [ex('deadlift', [set(140, 5, 2), set(140, 5, 2)]), ex('pec_deck', [set(45, 12, 1), set(45, 11, 1)], 'pd_a')]);
     const s = mappingSpread([w], buildRegistry([], []), data([w]).settings.quality);

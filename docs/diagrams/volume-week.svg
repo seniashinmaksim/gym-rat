@@ -27,7 +27,7 @@
 <path d="M1210,92 C1255,92 1255,99.5 1300,99.5" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#m-call)" opacity="0.85"><title>openshare → choice (call)</title></path>
 <path d="M1850,92 C1895,92 1895,232.5 1850,232.5" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>display → ui_week (ui): sets left shown</title></path>
 <path d="M1850,92 C1895,92 1895,166 1850,166" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>display → ui_picker (ui)</title></path>
-<path d="M1210,321.5 C1415,321.5 1415,299 1620,299" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>analyze → ui_analysis (ui)</title></path>
+<path d="M1210,321.5 C1415,321.5 1415,299 1620,299" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>analyze → ui_analysis (ui): one result for the whole screen</title></path>
 <path d="M1850,299 C1895,299 1895,232.5 1850,232.5" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>ui_analysis → ui_week (ui)</title></path>
 <path d="M1210,410.5 C1415,410.5 1415,232.5 1620,232.5" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>weekchip → ui_week (ui): the chip of each muscle</title></path>
 <path d="M1210,625 C1415,625 1415,365.5 1620,365.5" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#m-ui)" opacity="0.85"><title>mapspread → ui_muscledetail (ui)</title></path>

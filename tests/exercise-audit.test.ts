@@ -37,6 +37,8 @@ const EXPECTED: Record<string, Partial<Record<MuscleId, number>>> = {
   front_squat: { quads: 1, glutes: 0.5, adductors: 0.5, spinal_erectors: 0.25 },
   leg_press: { quads: 1, glutes: 0.75, adductors: 0.5 },
   close_grip_bench: { triceps: 1, chest: 0.75, front_delts: 0.5 },
+  // The rear delts extend the shoulder here exactly as on the pulldowns and pull-ups (re-check 2026-12-31).
+  straight_arm_pulldown: { lats: 1, upper_back: 0.25, rear_delts: 0.25, triceps: 0.25 },
   face_pull: { rear_delts: 1, upper_back: 0.5, traps: 0.25, biceps: 0.25 },
 };
 const coef = (id: string) => SEED_BY_ID[id].contributions;
