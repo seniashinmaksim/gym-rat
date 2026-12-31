@@ -14,6 +14,7 @@ import type { AppData } from './appdata';
 import { assessChoice, availableEquipment, exerciseSessionCounts, priorWorkouts, type ChoiceFindingCode, type ChoiceOutcome } from './exerciseChoice';
 import { significantMuscles } from './fatigue';
 import { MUSCLE_BY_ID } from './muscles';
+import { onDay } from './splitDay';
 import type { ExerciseDef } from './types';
 import { L, getLang } from '../i18n/core';
 import { muscleName } from './muscles';
@@ -237,7 +238,8 @@ export function suggestNext(input: { data: AppData; analysis: Analysis; workout:
   const score = (d: ExerciseDef): NextOption => ({ ...optimality({ data, analysis, workout, exerciseId: d.id, outcomes: input.outcomes }), def: d, isNew: (counts.get(d.id) ?? 0) === 0 });
   const tracked = analysis.muscles.map((m) => m.muscle);
   const open = analysis.muscles.filter((m) => isOpen(m.todayOpen))
-    .sort((a, b) => b.todayOpen - a.todayOpen || SIZE_RANK[MUSCLE_BY_ID[a.muscle].size] - SIZE_RANK[MUSCLE_BY_ID[b.muscle].size] || tracked.indexOf(a.muscle) - tracked.indexOf(b.muscle));
+    // Split training: today's kind of day first; the rest stays available below it.
+    .sort((a, b) => Number(onDay(analysis.split, b.muscle)) - Number(onDay(analysis.split, a.muscle)) || b.todayOpen - a.todayOpen || SIZE_RANK[MUSCLE_BY_ID[a.muscle].size] - SIZE_RANK[MUSCLE_BY_ID[b.muscle].size] || tracked.indexOf(a.muscle) - tracked.indexOf(b.muscle));
   const groups: NextGroup[] = [];
   const notToday: NextOption[] = [];
   for (const m of open) {

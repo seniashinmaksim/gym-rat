@@ -13,7 +13,7 @@ not from intent. Analysis and visualisation only: no formula, weight, threshold 
 - **Worked examples:** each number is recomputed by a test (synthetic data) — the test is named next to each step.
 
 <!-- map:stats -->
-Code graph: **1068 declarations, 3315 value references**; curated map: **108 nodes, 220 edges in 8 views**.
+Code graph: **1082 declarations, 3351 value references**; curated map: **110 nodes, 223 edges in 8 views**.
 <!-- /map:stats -->
 
 ## Legend
@@ -340,7 +340,7 @@ flowchart LR
   end
   subgraph D["D · week"]
     prog["Histories · trend · plateau<br/>(like with like)"]:::aggregation
-    trend["Trend class<br/>±1 %/session · 6 in 8 weeks"]:::rule
+    trend["Trend class<br/>±1 %/session · % a week over 8 weeks"]:::rule
     nextload["Double progression<br/>INCREASE / KEEP / REDUCE"]:::decision
     analyze["analyze()<br/>the week, per muscle:<br/>done · target · left · today · recovery"]:::aggregation
     baseline["Baseline & progress %<br/>(first 28 days)"]:::formula
@@ -394,6 +394,8 @@ flowchart LR
   end
   subgraph D["D · week"]
     analyze["analyze()<br/>the week, per muscle:<br/>done · target · left · today · recovery"]:::aggregation
+    split["Kind of day (split training)<br/>(owner's choice · weekday · rotation)"]:::rule
+    splitcap["Session limit in a split<br/>(target ÷ days a week)"]:::formula
   end
   subgraph E["E · planning & decisions"]
     prescribe["Prescription<br/>sets · kg · reps · RIR · rest"]:::formula
@@ -436,6 +438,9 @@ flowchart LR
   forward -.->|if| planner
   replace --> ui_plan
   replace --> ui_overview
+  split ==> analyze
+  splitcap -.->|if| analyze
+  in_settings -->|dayChoice| analyze
   fatigue --> choice
   choicelearn --> choice
   in_workout -->|busyEquipment| choice
@@ -709,20 +714,22 @@ omitted; "Used by" = declarations in other files that reference it; at most 8 ea
 | **volresp** Individual volume | D · rule | `domain/volumeResponse` · `volumeDecision` | history#median | domain/targets#computeTargets | volume_individual (research_informed_heuristic) | **none — covered only through callers** |
 | **targets** Weekly targets | D · formula | `domain/targets` · `computeTargets` | history#cv, history#median, volumeResponse#volumeDecision | domain/analysis#analyze | weekly_set_levels (research_informed_heuristic), volume_individual (research_informed_heuristic) | **none — covered only through callers** |
 | **usual** Usual training days | D · rule | `domain/weekPlan` · `usualTrainingDays` | — | domain/analysis#analyze | todays_share (research_informed_heuristic) | audit3-progression-sequence.test.ts, part7-weekplan.test.ts, part8-validation.test.ts |
+| **split** Kind of day (split training) | D · rule | `domain/splitDay` · `trainingSplit` | weekPlan#weekdayOf | domain/analysis#analyze | split_day (research_informed_heuristic) | **none — covered only through callers** |
+| **splitcap** Session limit in a split | D · formula | `domain/splitDay` · `sessionCapFor` | — | domain/analysis#analyze | todays_share (research_informed_heuristic), split_day (research_informed_heuristic) | split-days.test.ts |
 | **pace** Daily pace: sets owed | D · formula | `domain/pace` · `paceBalance` | — | domain/analysis#analyze | todays_share (research_informed_heuristic) | pace.test.ts |
 | **due** Today's share | D · decision | `domain/pace` · `dueToday` | — | domain/analysis#analyze | todays_share (research_informed_heuristic) | **none — covered only through callers** |
 | **needon** Needs work on that day? | D · decision | `domain/analysis` · `needsWorkOn` | pace#balanceOn | domain/sequence#checksFrom | todays_share (research_informed_heuristic), next_session_interference (research_informed_heuristic) | pace.test.ts |
 | **prog** Histories · trend · plateau | D · aggregation | `domain/progression` · `buildProgression` | increments#loadStep, preload#preloadFor | domain/analysis#analyze, domain/reports#progressionAsOf | plateau (heuristic), single_bad_session (heuristic), sustained_decline (heuristic), index_basis (heuristic) | analytics.test.ts, baseline.test.ts, bodyweight.test.ts, failure.test.ts +4 |
-| **trend** Trend class | D · rule | `domain/progression` · `classifyTrend` | — | domain/prescription#prescribe | plateau (heuristic), single_bad_session (heuristic), sustained_decline (heuristic) | analytics.test.ts, audit3-progression-sequence.test.ts, feedback.test.ts, review-part4.test.ts +1 |
+| **trend** Trend class | D · rule | `domain/progression` · `classifyTrend` | — | domain/prescription#prescribe | plateau (heuristic), single_bad_session (heuristic), sustained_decline (heuristic) | analytics.test.ts, audit3-progression-sequence.test.ts, feedback.test.ts, review-part4.test.ts +2 |
 | **nextload** Double progression | D · decision | `domain/progression` · `suggestNextLoad` | feedback#exclusionLabel | domain/prescription#prescribe | double_progression (heuristic), benchmark_exclusion (heuristic), rest_attribution (research_informed_heuristic) | analytics.test.ts, audit3-progression-sequence.test.ts, owner-style.test.ts, review.test.ts |
 | **baseline** Baseline & progress % | D · formula | `domain/baseline` · `strengthProgress` | progression#comparableSessions | ui/pages/Reports#FourWeekCheck, ui/pages/Strength#ProgressTable | no rule — app choice | audit-fixes.test.ts, audit3-progression-sequence.test.ts, baseline.test.ts, part6-perception.test.ts +3 |
-| **analyze** analyze() | D · aggregation | `domain/analysis` · `analyze` | bodyweight#bodyKgForIndex, dates#localNowParts, dates#weekOf, failure#failureProfile, history#mean, history#weeklyHistory, pace#PACE_LOOKBACK_DAYS, pace#daysUntilDue | ui/hooks#analyzeWith, ui/hooks#sharedAnalysis | todays_share (research_informed_heuristic), weekly_set_levels (research_informed_heuristic) | analytics.test.ts, audit-fixes.test.ts, audit-gaps.test.ts, audit3-progression-sequence.test.ts +41 |
-| **readiness** Operating mode | E · rule | `domain/readiness` · `readinessReport` | quality#isCounted, registry#MACHINE_KINDS | domain/planner#generateWorkout, ui/components/NextWorkout#NextWorkoutCard, ui/pages/Settings#PlannerCard | planner_modes (heuristic), planner_calibration (heuristic) | audit-gaps.test.ts, i18n-engine.test.ts, owner-recs.test.ts, owner-style.test.ts +3 |
+| **analyze** analyze() | D · aggregation | `domain/analysis` · `analyze` | bodyweight#bodyKgForIndex, dates#localNowParts, dates#weekOf, failure#failureProfile, history#mean, history#weeklyHistory, pace#PACE_LOOKBACK_DAYS, pace#daysUntilDue | ui/hooks#analyzeWith, ui/hooks#sharedAnalysis | todays_share (research_informed_heuristic), weekly_set_levels (research_informed_heuristic) | analytics.test.ts, audit-fixes.test.ts, audit-gaps.test.ts, audit3-progression-sequence.test.ts +42 |
+| **readiness** Operating mode | E · rule | `domain/readiness` · `readinessReport` | quality#isCounted, registry#MACHINE_KINDS | domain/planner#generateWorkout, ui/components/NextWorkout#NextWorkoutCard, ui/pages/Settings#PlannerCard | planner_modes (heuristic), planner_calibration (heuristic) | audit-gaps.test.ts, i18n-engine.test.ts, owner-recs.test.ts, owner-style.test.ts +4 |
 | **prescribe** Prescription | E · formula | `domain/prescription` · `prescribe` | dates#localNowParts, feedback#benchmarkExclusion, increments#loadStep, preload#PRELOAD_DEFAULT_DROP, preload#expectedRepDrop, preload#preloadFactor, preload#preloadFor, progression#adviceFor | domain/planner#generateWorkout, domain/planner#replanPending, ui/pages/Logger#safePrescribe | presc_set_count (heuristic), presc_rep_ranges (research_informed_heuristic), presc_rir_targets (research_informed_heuristic), presc_rest (research_informed_heuristic), presc_confidence (heuristic) | i18n-engine.test.ts, part6-perception.test.ts, prescription.test.ts, six-month.test.ts +2 |
 | **alloc** Set allocation | E · formula | `domain/planner` · `allocateSets` | — | — | planner_session_allocation (research_informed_heuristic) | owner-recs.test.ts, part7-planner.test.ts |
 | **reach** What the workout size covers | E · formula | `domain/reach` · `targetReach` | — | domain/planner#sizeReach | workout_size (research_informed_heuristic) | reach.test.ts |
 | **sizereach** Larger size / one more workout | E · decision | `domain/planner` · `sizeReach` | reach#REACH_ENOUGH, reach#REACH_GAIN, reach#SIZE_OFFER_MAX, reach#SIZE_STEP, reach#WORKOUTS_OFFER_MAX, reach#targetReach, registry#resolveCoefficients | ui/components/NextWorkout#NextWorkoutCard | workout_size (research_informed_heuristic) | reach.test.ts |
-| **planner** Next workout plan | E · decision | `domain/planner` · `generateWorkout` | exerciseChoice#availableEquipment, exerciseChoice#exerciseSessionCounts, exerciseChoice#safetyLine, fatigue#FATIGUE_RANK, fatigue#fatigueCostOf, fatigue#significantMuscles, prescription#prescribe, progression#progressionKey | ui/components/NextWorkout#NextWorkoutCard | workout_size (research_informed_heuristic), planner_session_allocation (research_informed_heuristic), exercise_order (research_informed_heuristic), planner_returning (heuristic) | audit-fixes.test.ts, audit-gaps.test.ts, i18n-engine.test.ts, owner-recs.test.ts +11 |
+| **planner** Next workout plan | E · decision | `domain/planner` · `generateWorkout` | exerciseChoice#availableEquipment, exerciseChoice#exerciseSessionCounts, exerciseChoice#safetyLine, fatigue#FATIGUE_RANK, fatigue#fatigueCostOf, fatigue#significantMuscles, prescription#prescribe, progression#progressionKey | ui/components/NextWorkout#NextWorkoutCard | workout_size (research_informed_heuristic), planner_session_allocation (research_informed_heuristic), exercise_order (research_informed_heuristic), planner_returning (heuristic) | audit-fixes.test.ts, audit-gaps.test.ts, i18n-engine.test.ts, owner-recs.test.ts +12 |
 | **replan** Live re-plan | E · decision | `domain/planner` · `replanPending` | dates#localNowParts, prescription#prescribe, registry#resolveCoefficients, volume#computeVolume, volume#sessionMuscleEffective | ui/pages/Train#TrainSession | planner_live_reassessment (heuristic) | part5-planner.test.ts, part5-review.test.ts, part7-planner.test.ts, reach.test.ts |
 | **replace** Replacement options | E · decision | `domain/planner` · `replacementOptions` | exerciseChoice#availableEquipment, exerciseChoice#exerciseSessionCounts, exerciseChoice#priorWorkouts, fatigue#FATIGUE_LABEL, fatigue#fatigueCostOf, fatigue#significantMuscles | ui/components/NextWorkout#NextWorkoutCard, ui/pages/Train#Overview | no rule — app choice | part5-planner.test.ts, part5-review.test.ts |
 | **fatigue** Fatigue cost | E · rule | `domain/fatigue` · `fatigueCostOf` | quality#isCounted | domain/exerciseChoice#assessChoice, domain/exerciseChoice#cheaperAlternatives, domain/exerciseChoice#doFirstAlternatives, domain/planner#generateWorkout, domain/planner#replacementOptions, domain/sequence#priorityOf | fatigue_cost (research_informed_heuristic) | audit-fixes.test.ts, part5-choice.test.ts |
@@ -735,10 +742,10 @@ omitted; "Used by" = declarations in other files that reference it; at most 8 ea
 | **partners** Usual pairs move together | E · rule | `domain/sequence` · `movePartners` | — | ui/components/NextWorkout#NextWorkoutCard | next_session_interference (research_informed_heuristic) | audit3-progression-sequence.test.ts, owner-recs.test.ts, part8-habits.test.ts, part8-validation.test.ts |
 | **moves** Open moves | E · formula | `domain/sequence` · `activeMoves` | — | domain/planner#generateWorkout, ui/pages/Dashboard#MovedCard | no rule — app choice | audit3-progression-sequence.test.ts, part8-sequence.test.ts |
 | **habit** Habit line | E · formula | `domain/sequence` · `forwardHabit` | — | ui/pages/Dashboard#HabitLine | next_session_interference (research_informed_heuristic) | part8-habits.test.ts, part8-validation.test.ts |
-| **optimality** Optimality score 0–100 | E · decision | `domain/optimality` · `optimality` | analysis#isOpen, analysis#shareDoneText, exerciseChoice#assessChoice, exerciseChoice#availableEquipment, exerciseChoice#exerciseSessionCounts, exerciseChoice#priorWorkouts, fatigue#significantMuscles, registry#MACHINE_KINDS | ui/components/NextWorkout#ItemRow, ui/pages/Train#Overview, ui/pages/Train#TrainSession | exercise_optimality (heuristic) | audit3-progression-sequence.test.ts, part9-optimality.test.ts, properties.test.ts, third-analysis.test.ts |
+| **optimality** Optimality score 0–100 | E · decision | `domain/optimality` · `optimality` | analysis#isOpen, analysis#shareDoneText, exerciseChoice#assessChoice, exerciseChoice#availableEquipment, exerciseChoice#exerciseSessionCounts, exerciseChoice#priorWorkouts, fatigue#significantMuscles, registry#MACHINE_KINDS | ui/components/NextWorkout#ItemRow, ui/pages/Train#Overview, ui/pages/Train#TrainSession | exercise_optimality (heuristic) | audit3-progression-sequence.test.ts, part9-optimality.test.ts, properties.test.ts, split-days.test.ts +1 |
 | **rank** Ranking | E · formula | `domain/optimality` · `rankOptions` | — | ui/components/NextWorkout#ItemRow, ui/pages/Train#Overview, ui/pages/Train#TrainSession | exercise_optimality (heuristic) | audit3-progression-sequence.test.ts, part9-optimality.test.ts |
 | **wcheck** Check the numbers | E · aggregation | `domain/workoutCheck` · `workoutCheck` | liveFlow#effortTapOf, perception#objectiveForSets, perception#reportedRir, perception#withoutAutoWarmups, preload#preloadFor, progression#progressionKey, quality#assessSet, quality#isCounted | ui/pages/WorkoutCheck#WorkoutCheckPage | no rule — app choice | workout-check.test.ts |
-| **ui_analysis** useAnalysis() | F · ui | `ui/hooks` · `useAnalysis` | — | ui/components/EquipmentPicker#EquipmentPicker, ui/components/NextWorkout#ItemRow, ui/components/NextWorkout#NextWorkoutCard, ui/components/SorenessAsk#useSoreness, ui/pages/Body#BodyPage, ui/pages/Dashboard#AdviceRow, ui/pages/Dashboard#DashboardPage, ui/pages/Dashboard#HabitLine | — | e2e |
+| **ui_analysis** useAnalysis() | F · ui | `ui/hooks` · `useAnalysis` | — | ui/components/DayPicker#DayPicker, ui/components/EquipmentPicker#EquipmentPicker, ui/components/NextWorkout#ItemRow, ui/components/NextWorkout#NextWorkoutCard, ui/components/SorenessAsk#useSoreness, ui/pages/Body#BodyPage, ui/pages/Dashboard#AdviceRow, ui/pages/Dashboard#DashboardPage | — | e2e |
 | **ui_week** Week screen | F · ui | `ui/pages/Dashboard` · `DashboardPage` | analysis#weekGroups, dates#formatDate, effort#effortCoverage, planner#usualWorkoutSets, reports#assessDeload, reports#buildSnapshot, reports#pendingSnapshot | — | — | e2e |
 | **ui_moved** Moved card | F · ui | `ui/pages/Dashboard` · `MovedCard` | dates#formatDate, sequence#activeMoves, sequence#moveNeedsSetup | — | — | e2e |
 | **ui_habitline** Habit line | F · ui | `ui/pages/Dashboard` · `HabitLine` | sequence#forwardHabit | — | — | e2e |
@@ -771,7 +778,7 @@ omitted; "Used by" = declarations in other files that reference it; at most 8 ea
 | **offer** Offer after a set | E · decision | `domain/liveFlow` · `nextSetsOffer` | prescription#adaptRemaining | ui/pages/Train#ExerciseScreens | presc_set_by_set (heuristic) | audit-gaps.test.ts, audit3-progression-sequence.test.ts, second-analysis.test.ts, third-analysis.test.ts |
 | **prescrec** What was prescribed | B · formula | `domain/liveFlow` · `prescribedFor` | — | — | no rule — app choice | audit3-progression-sequence.test.ts |
 | **heldup** Held up? (comparable) | E · rule | `domain/outcomes` · `heldUp` | rest#isShortRest | — | choice_learning (heuristic) | audit3-progression-sequence.test.ts |
-| **suggest** What next? | E · decision | `domain/optimality` · `suggestNext` | analysis#isOpen, exerciseChoice#exerciseSessionCounts, exerciseChoice#priorWorkouts, fatigue#significantMuscles | ui/pages/Logger#ExercisePicker, ui/pages/Train#TrainSession | exercise_optimality (heuristic) | properties.test.ts, third-analysis.test.ts |
+| **suggest** What next? | E · decision | `domain/optimality` · `suggestNext` | analysis#isOpen, exerciseChoice#exerciseSessionCounts, exerciseChoice#priorWorkouts, fatigue#significantMuscles, splitDay#onDay | ui/pages/Logger#ExercisePicker, ui/pages/Train#TrainSession | exercise_optimality (heuristic) | properties.test.ts, split-days.test.ts, third-analysis.test.ts |
 | **calcw** Working weight from a hard set | E · formula | `domain/liveFlow` · `workingWeightFromSets` | — | — | presc_set_by_set (heuristic) | third-analysis.test.ts |
 | **anchor** Anchor set? | B · rule | `domain/liveFlow` · `anchorRir` | — | — | presc_set_by_set (heuristic) | third-analysis.test.ts |
 | **ttext** Target line | E · formula | `domain/liveFlow` · `targetText` | — | ui/pages/Train#targetLine | no rule — app choice | third-analysis.test.ts |
@@ -782,7 +789,7 @@ omitted; "Used by" = declarations in other files that reference it; at most 8 ea
 | **deload** Deload check | D · decision | `domain/reports` · `assessDeload` | history#mean | ui/pages/Dashboard#DashboardPage, ui/pages/Periodization#PeriodizationPage | no rule — app choice | audit-fixes.test.ts, reports.test.ts |
 | **mapspread** Plausible range | D · formula | `domain/mappingUncertainty` · `mappingSpread` | volume#computeVolume | ui/pages/Dashboard#MuscleDetail | no rule — app choice | ux-limitations.test.ts |
 | **rulechecks** Rules of thumb | E · formula | `domain/ruleChecks` · `ruleChecks` | dates#sessionEndVirtualMs, dates#workoutVirtualMs, recovery#baseWindowHours, registry#resolveCoefficients, volume#sessionMuscleEffective | ui/pages/Settings#RuleChecksCard | recovery_windows (heuristic), exercise_order (research_informed_heuristic) | ux-limitations.test.ts |
-| **ui_muscledetail** Week → muscle detail | F · ui | `ui/pages/Dashboard` · `MuscleDetail` | analysis#displaySets, analysis#isOpen, analysis#todaySets, dates#formatDate, mappingUncertainty#mappingSpread | — | — | e2e |
+| **ui_muscledetail** Week → muscle detail | F · ui | `ui/pages/Dashboard` · `MuscleDetail` | analysis#displaySets, analysis#isOpen, analysis#todaySets, dates#formatDate, mappingUncertainty#mappingSpread, splitDay#onDay | — | — | e2e |
 | **ui_rulecheck** Settings → rules of thumb | F · ui | `ui/pages/Settings` · `RuleChecksCard` | ruleChecks#ruleChecks | — | — | e2e |
 | **ui_progress** Strength → progress table | F · ui | `ui/pages/Strength` · `ProgressTable` | baseline#strengthProgress | — | — | e2e |
 <!-- /map:trace -->
@@ -792,6 +799,7 @@ omitted; "Used by" = declarations in other files that reference it; at most 8 ea
 <!-- map:untested -->
 - `domain/volumeResponse#volumeDecision` (volresp)
 - `domain/targets#computeTargets` (targets)
+- `domain/splitDay#trainingSplit` (split)
 - `domain/pace#dueToday` (due)
 - `domain/liveFlow#withPrescribed` (withpresc)
 <!-- /map:untested -->
@@ -1094,3 +1102,29 @@ average share of the target over the 11 directly trained muscles. "Warnings" = p
 The lever is the number of sets a week, not the choice of exercises: 2 × 20 → 2 × 30 adds 23 points, the new choice 0–3.
 The remaining warnings come from exercises added later in the same plan that load a muscle indirectly. A first gap of 10 % cost
 small workouts 2–5 points (compound lifts were replaced where every set counts), hence 20 %.
+
+## 17. Split and push-pull training (owner 2026-12-31)
+
+Seven routines simulated for 26 weeks (synthetic, complete logging, strength growing 0.6 % a week). "On the day" = share of the
+planned sets that belong to that day's own routine when the owner keeps to it.
+
+| Routine | On the day before → now | Chest / quads a week with the app's set counts before → now (of 9) |
+|---|---|---|
+| Push-pull-legs, 3 days | 78 → 100 % | 5.0 / 5.0 → 9.0 / 9.0 |
+| Push-pull-legs, 6 days | 40 → 100 % | 9.0 / 9.0 → 9.0 / 9.0 |
+| Push-pull-legs, 3 on 1 off | 43 → 100 % | not measured |
+| Push-pull, 4 days | 63 → 100 % | 9.0 / 9.0 → 9.0 / 9.0 |
+| Push-pull, 3 days alternating | 78 → 100 % | 7.5 / 7.5 → 8.5 / 8.5 |
+| Upper-lower, 4 days | 65 → 100 % | 9.0 / 9.0 → 9.0 / 9.0 |
+| One muscle a day, 5 days | 48 → 100 % | 5.0 / 5.0 → 9.0 / 9.0 |
+
+Plateau / progress shown for one exercise (8 simulated owners, 3 % day-to-day noise):
+
+| | Truly flat: plateau shown before → now | Truly +0.6 % a week: progress shown before → now | … plateau shown (wrong) before → now |
+|---|---|---|---|
+| Once a week | 94 → 90 % | 4 → 79 % | 41 → 1 % |
+| Twice a week | 0 → 94 % | 0 → 88 % | 0 → 3 % |
+| Three times a week | 0 → 96 % | 0 → 91 % | 0 → 2 % |
+
+Limits: +0.3 % a week cannot be told from no growth (plateau shown about 30 % of the time). A plan never exceeds the workout size: one
+leg day a week of 15–18 sets gives quads and hamstrings about 5 of 9. An owner who does more than the target gets short plans.

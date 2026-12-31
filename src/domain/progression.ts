@@ -282,10 +282,12 @@ export function sessionPerf(w: Workout, ex: WorkoutExercise, useFeel = true, bod
 }
 
 /**
- * Trend over the last ≤ 6 REPRESENTATIVE sessions within 8 weeks (sessions whose sets were all
- * wrong-weight / pain / broken-technique are not comparable and are skipped). A possible plateau
- * needs ≥ 4 comparable sessions over ≥ 3 weeks with no new best in the last two — sessions logged
- * with high fatigue or short sleep are set aside for that decision, so one bad day never makes a plateau.
+ * Trend within 8 weeks (REPRESENTATIVE sessions only: sessions whose sets were all wrong-weight / pain / broken-technique
+ * are not comparable and are skipped). Fast growth and declines are read from the last ≤ 6 sessions; slow growth
+ * (≥ 0.4 % a week over ≥ 4 weeks) and a possible plateau from the whole 8 weeks, so that both mean the same whether an
+ * exercise is done once or three times a week (owner 2026-12-31). A plateau: ≥ 4 sessions over ≥ 3 weeks, growth ≤ 0.2 %
+ * a week and no new best in the last two weeks (at least the last two sessions) — sessions logged with high fatigue or
+ * short sleep are set aside for that decision, so one bad day never makes a plateau.
  */
 /** Median of the last 3 sessions this far below the median of the first 3 in the 8-week window → sustained decline (practical heuristic). */
 /** Days the trend looks back; also the longest gap between the two sessions of the two-session increase rule. */
@@ -297,6 +299,41 @@ const medianOf = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); co
 
 /** With exactly three sessions: the first two count as level when the second is within this share of the first. */
 export const THREE_FLAT = 0.02;
+
+export const WEEKLY_TREND = {
+  /** Growth per week that counts as progress over ≥ 4 weeks and ≥ 5 sessions (0.4 % a week ≈ 3 % in 8 weeks) … */
+  progress: 0.004, progressDays: 28,
+  /** … if it is at least this many times its own uncertainty (standard error of the slope). */
+  sure: 1.5,
+  /** Up to this growth per week there is "no measurable progress" (needed for a possible plateau). */
+  flat: 0.002,
+  /** "No new best lately": within the last two weeks. */
+  lateDays: 14,
+  /** Sessions in the last 4 weeks that are enough to judge that month alone. */
+  monthSessions: 8,
+} as const;
+interface WeeklySlope { rel: number; error: number; spanDays: number; weeks: number }
+/** Straight-line growth of the index per WEEK (share of its mean), with its standard error. */
+function weeklySlope(xs: SessionPerf[]): WeeklySlope | null {
+  if (xs.length < 3) return null;
+  const t = xs.map((s) => diffDays(s.date, xs[0].date) / 7);
+  const y = xs.map((s) => s.index as number);
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const [tm, ym] = [mean(t), mean(y)];
+  const sxx = t.reduce((a, x) => a + (x - tm) ** 2, 0);
+  if (!sxx || !ym) return null;
+  const b = t.reduce((a, x, i) => a + (x - tm) * (y[i] - ym), 0) / sxx;
+  const rss = t.reduce((a, x, i) => a + (y[i] - ym - b * (x - tm)) ** 2, 0);
+  const spanDays = diffDays(xs[xs.length - 1].date, xs[0].date);
+  return { rel: b / ym, error: Math.sqrt(rss / (xs.length - 2) / sxx) / ym, spanDays, weeks: Math.max(1, Math.round(spanDays / 7)) };
+}
+
+/** The sessions of the last 4 weeks when they are enough to judge that month alone and show no growth; else null. */
+function flatMonth(xs: SessionPerf[]): SessionPerf[] | null {
+  const month = xs.filter((s) => diffDays(xs[xs.length - 1].date, s.date) <= WEEKLY_TREND.progressDays);
+  const w = weeklySlope(month);
+  return w && month.length >= WEEKLY_TREND.monthSessions && w.spanDays >= 21 && w.rel <= 0 ? month : null;
+}
 
 export function classifyTrend(sessions: SessionPerf[], today: string): Trend {
   // Only sessions measured on the same scale as the latest one (kg-based vs reps-based index).
@@ -353,8 +390,9 @@ export function classifyTrend(sessions: SessionPerf[], today: string): Trend {
   );
 
   if (rel >= 0.01 && last >= first) return { cls: 'progressing', evidence: L(`${base} Consistent upward trend.`, `${base} Устойчивый рост.`), relSlopePerSession: rel, sessionsUsed: n };
-  const clean = recent.filter((s) => !s.fatigued);
-  const setAside = n - clean.length;
+  // Judged over WEEKS (owner 2026-12-31): six sessions are two weeks for one owner and six for another.
+  const clean = window.filter((s) => !s.fatigued);
+  const setAside = window.length - clean.length;
   // A decline needs the last TWO sessions below the first one: one bad day is not a trend.
   if (rel <= -0.015 && last < first && ys[n - 2] < first) {
     const tired = recent.slice(-2).some((s) => s.fatigued);
@@ -373,21 +411,33 @@ export function classifyTrend(sessions: SessionPerf[], today: string): Trend {
       return { cls: 'declining', evidence: L(`Performance index ${ref} (first 3 of ${window.length} sessions in 8 weeks) → ${medianOf(last3)} (last 3): −${drop}%. ${tired ? 'Some of these sessions were logged with high fatigue or short sleep. ' : ''}Check fatigue, sleep, rest periods, technique and exercise order before changing the load.`, `Индекс результата ${nf(ref)} (первые 3 из ${window.length} тренировок за 8 недель) → ${nf(medianOf(last3))} (последние 3): −${nf(drop)}%. ${tired ? 'Часть этих тренировок записана при сильной усталости или коротком сне. ' : ''}Прежде чем менять вес, проверьте усталость, сон, отдых между подходами, технику и порядок упражнений.`), relSlopePerSession: rel, sessionsUsed: window.length };
     }
   }
+  const wk = weeklySlope(window);
+  const weekText = (w: WeeklySlope, m: number) => L(`Performance over ${m} sessions in ${w.weeks} weeks: ${w.rel >= 0 ? '+' : ''}${(w.rel * 100).toFixed(1)}% a week.`,
+    `Результат за ${m} ${ruPlural(m, 'тренировку', 'тренировки', 'тренировок')} (${w.weeks} нед.): ${w.rel >= 0 ? '+' : ''}${(w.rel * 100).toFixed(1).replace('.', ',')}% в неделю.`);
+  if (wk && window.length >= 5 && wk.spanDays >= WEEKLY_TREND.progressDays && wk.rel >= WEEKLY_TREND.progress && wk.rel >= WEEKLY_TREND.sure * wk.error && !flatMonth(window)) {
+    return { cls: 'progressing', evidence: L(`${weekText(wk, window.length)} Slow but steady growth.`, `${weekText(wk, window.length)} Медленный, но устойчивый рост.`), relSlopePerSession: rel, sessionsUsed: window.length };
+  }
   if (clean.length >= 4) {
     const cy = clean.map((s) => s.index as number);
     const cspan = diffDays(clean[clean.length - 1].date, clean[0].date);
-    const bestEarlier = Math.max(...cy.slice(0, cy.length - 2));
-    const bestLate = Math.max(cy[cy.length - 1], cy[cy.length - 2]);
+    // "Lately" = the last two weeks, and at least the last two sessions.
+    const lateN = Math.max(2, clean.filter((s) => diffDays(clean[clean.length - 1].date, s.date) < WEEKLY_TREND.lateDays).length);
+    const bestEarlier = Math.max(...cy.slice(0, -lateN));
+    const bestLate = Math.max(...cy.slice(-lateN));
+    // Flat over all 8 weeks, or no growth at all in the last 4 (growth that stopped a month ago).
+    const whole = weeklySlope(clean);
+    const seen = (whole?.rel ?? 0) > WEEKLY_TREND.flat ? flatMonth(clean) ?? clean : clean;
+    const flat = weeklySlope(seen);
     // A higher working load in the last two sessions is progress (double progression did its job), even when the
     // index has not caught up yet (Epley rates 52.5 × 10 like 50 × 12). Assistance loads are left out (lower = harder).
     const loads = clean.map((s) => (s.indexKind === 'load' ? s.topWeight : null));
-    const earlierTop = Math.max(...loads.slice(0, -2).map((x) => x ?? -Infinity));
-    const lateIdx = clean.slice(-2).map((s) => s.index as number);
-    const loadUp = loads.slice(-2).some((x, k) => x != null && x > earlierTop && lateIdx[k] >= bestEarlier * 0.97);
-    if (cspan >= 21 && bestLate <= bestEarlier && !loadUp) {
+    const earlierTop = Math.max(...loads.slice(0, -lateN).map((x) => x ?? -Infinity));
+    const lateIdx = clean.slice(-lateN).map((s) => s.index as number);
+    const loadUp = loads.slice(-lateN).some((x, k) => x != null && x > earlierTop && lateIdx[k] >= bestEarlier * 0.97);
+    if (cspan >= 21 && cy.length > lateN && bestLate <= bestEarlier && !loadUp && (flat?.rel ?? 0) <= WEEKLY_TREND.flat) {
       return {
         cls: 'plateau',
-        evidence: L(`${base} No new best in the last 2 comparable sessions across ≥ 3 weeks${setAside ? ` (${setAside} session(s) with high fatigue or short sleep set aside)` : ''} — a possible plateau, not yet certain. Before adding volume or changing the exercise, check the working weight, rest periods, technique, effort (RIR) and recovery.`, `${base} В 2 последних сопоставимых тренировках за ≥ 3 недели нет нового рекорда${setAside ? ` (тренировки при сильной усталости или коротком сне не учитывались: ${setAside})` : ''} — возможно, плато, но это ещё не точно. Прежде чем добавлять объём или менять упражнение, проверьте рабочий вес, отдых между подходами, технику, усилие (RIR) и восстановление.`),
+        evidence: L(`${flat ? weekText(flat, seen.length) : base} No new best in the last ${lateN} sessions${setAside ? ` (${setAside} session(s) with high fatigue or short sleep set aside)` : ''} — a possible plateau, not yet certain. Before adding volume or changing the exercise, check the working weight, rest periods, technique, effort (RIR) and recovery.`, `${flat ? weekText(flat, seen.length) : base} В последних тренировках (${lateN}) нет нового рекорда${setAside ? ` (тренировки при сильной усталости или коротком сне не учитывались: ${setAside})` : ''} — возможно, плато, но это ещё не точно. Прежде чем добавлять объём или менять упражнение, проверьте рабочий вес, отдых между подходами, технику, усилие (RIR) и восстановление.`),
         relSlopePerSession: rel,
         sessionsUsed: clean.length,
       };

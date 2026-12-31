@@ -582,6 +582,8 @@ export interface Settings {
   weeklySetLevels?: 'evidence' | 'earlier';
   /** Working sets per planned workout. Filled once with the owner's usual size, editable; null = not known yet. */
   workoutSets?: number | null;
+  /** The owner's own answer to "what do you train today?" (split training): a day type's key or 'all'. Valid on `date` only. */
+  dayChoice?: { date: string; day: string } | null;
   learning: { startDate: string | null; endedOn: string | null; lengthDays: number };
   showOptionalTracking: boolean;
   /** Rest-timer length started by every logged set, seconds (Part 6; absent = 150). */

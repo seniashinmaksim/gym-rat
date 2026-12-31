@@ -980,6 +980,11 @@ function RestScreen({ w, ex, set, exName, n, reached, hasNext, onMore, onUndoSet
   const now = useNow(250);
   // The primary button sits where LOG SET was: a double tap on LOG SET must not skip the rest screen.
   const shownAt = useRef(Date.now());
+  // Counted from when the screen is really visible: on a busy phone drawing it can take longer than the guard itself.
+  useEffect(() => {
+    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => { shownAt.current = Date.now(); }); });
+    return () => cancelAnimationFrame(id);
+  }, []);
   const guarded = (fn: () => void) => () => { if (Date.now() - shownAt.current >= 700) fn(); };
   const key = `gymrat.rest.${w.id}.${set.id}`;
   type T = { pausedAt: number | null; paused: number };

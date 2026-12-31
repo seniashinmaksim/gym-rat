@@ -6,6 +6,7 @@ import { mean, weeklyHistory, type WeekBucket } from './history';
 import { TRACKED_MUSCLES, muscleName } from './muscles';
 import { balanceOn, daysUntilDue, dueToday, PACE_LOOKBACK_DAYS, paceBalance, paceWindow, targetOnDay, type Pace } from './pace';
 import { usualTrainingDays } from './weekPlan';
+import { sessionCapFor, trainingSplit, type TrainingSplit } from './splitDay';
 import { L, getLang, num, ruPlural } from '../i18n/core';
 import { failureProfile, type FailureProfile } from './failure';
 import { bodyKgForIndex } from './bodyweight';
@@ -92,6 +93,8 @@ export interface Analysis {
   failure: FailureProfile;
   /** Weekdays the owner usually trains (0 = Sunday), learned from ≥ 3 recent complete weeks; null = not known yet. */
   usualDays: number[] | null;
+  /** Split training: the kinds of day the owner trains and today's (null = whole-body training or not known yet). */
+  split: TrainingSplit | null;
 }
 
 /** A muscle still recovering but within this many hours of the window's end is not held back today. */
@@ -169,6 +172,7 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
   const avgSessionsPerWeek = recentWeeks.length ? mean(recentWeeks.map((w) => w.workouts.length)) : 3;
   // The owner's usual weekdays (from complete, full weeks): the next-session checks look at them.
   const usualDays = usualTrainingDays(weeks.filter((w) => w.complete && !w.partial).map((w) => ({ dates: w.workouts.map((x) => x.date) })));
+  const split = trainingSplit({ workouts: data.workouts, registry, today, choice: data.settings.dayChoice });
   const todays = inWindow.filter((w) => w.date === today);
   // Opening the logger is not training: a workout counts once it has a performed set (planned sets are stripped above).
   const trainedToday = todays.some((w) => w.exercises.some((e) => e.sets.length > 0));
@@ -192,7 +196,9 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
     const rec = recovery[m];
     const planRec = planRecovery[m];
     const trend = muscleTrendSummary(m, progression, registry);
-    const sessionCap = Math.max(1, Math.min(perSessionSetCap, Math.max(3, Math.round(target.preferred * MAX_SESSION_SHARE))));
+    // A split that trains the muscle once a week needs the whole week's sets in that session (owner 2026-12-31).
+    const usualCap = Math.max(3, Math.round(target.preferred * MAX_SESSION_SHARE));
+    const sessionCap = Math.max(1, Math.min(perSessionSetCap, split ? sessionCapFor(usualCap, target.preferred, split.directDaysPerWeek[m] ?? 0) : usualCap));
     // Fixed for the whole day: based on what was done before today, so it does not shrink while you log.
     const doneToday = round2(todayVol.muscles[m].effective);
     const windowAtDayStart = Math.max(0, completed - doneToday);
@@ -289,7 +295,7 @@ export function analyze(rawData: AppData, now: Date = new Date()): Analysis {
   return {
     today, nowVirtualMs: local.virtualMs, week, window, registry, weeks, current, learning, targets, recovery, planRecovery, progression, muscles,
     sessionsInWindow: inWindow.length, trainedToday, avgSessionsPerWeek: Math.round(avgSessionsPerWeek * 10) / 10, failure,
-    usualDays,
+    usualDays, split,
   };
 }
 

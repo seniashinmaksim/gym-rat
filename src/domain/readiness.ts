@@ -42,6 +42,8 @@ export const MODE_THRESHOLDS = {
   windowDays: 84,
   calibrationWindowDays: 56,
   frequentShare: 0.3,
+  /** … or done in this many of the last four 7-day blocks (an exercise of a once-a-week day is a regular one too). */
+  regularWeeks: 3,
 } as const;
 
 /** Muscles the planner treats as "major" for the coverage rule. */
@@ -104,6 +106,14 @@ function calibratedSession(s: SessionPerf): boolean {
   return effort && load;
 }
 
+/** A regular exercise: in ≥ 30 % of the workouts of 8 weeks (≥ 2 sessions), or about every week (3 of the last 4). */
+export function isRegular(dates: string[], recentWorkouts: number, today: string): boolean {
+  const days = [...new Set(dates)].filter((d) => diffDays(today, d) >= 0);
+  if (days.length < 2) return false;
+  const weeks = new Set(days.map((d) => Math.max(0, Math.ceil(diffDays(today, d) / 7) - 1)).filter((b) => b < 4)).size;
+  return (recentWorkouts > 0 && dates.length / recentWorkouts >= MODE_THRESHOLDS.frequentShare) || weeks >= MODE_THRESHOLDS.regularWeeks;
+}
+
 export function keyReadiness(series: ProgressionSeries, registry: Registry, today: string, recentWorkouts: number): KeyReadiness {
   const def = registry.get(series.exerciseId);
   const needsMachine = !!def && MACHINE_KINDS.has(def.equipmentKind);
@@ -116,7 +126,7 @@ export function keyReadiness(series: ProgressionSeries, registry: Registry, toda
   return {
     key: series.key, exerciseId: series.exerciseId, equipmentId: series.equipmentId,
     label: `${def ? L(def.name.en, def.name.ru || def.name.en) : series.exerciseId} · ${series.scopeLabel}`,
-    comparable, level: levelFor(comparable), share, frequent: share >= MODE_THRESHOLDS.frequentShare && inWindow.length >= 2,
+    comparable, level: levelFor(comparable), share, frequent: isRegular(inWindow.map((s) => s.date), recentWorkouts, today),
     lastUsed: series.current?.date ?? null,
   };
 }

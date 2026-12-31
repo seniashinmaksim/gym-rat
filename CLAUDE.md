@@ -218,7 +218,7 @@ The app models **Gym Location → Equipment instance → Exercise variation → 
 - **Trend classification** (`src/domain/progression.ts`, last ≤6 sessions within 8 weeks, ≥3 needed):
   - *progressing*: regression slope ≥ +1 %/session and last ≥ first;
   - *declining*: slope ≤ −1.5 %/session and last < first;
-  - *possible plateau*: ≥4 sessions over ≥21 days, no new best in the last 2;
+  - *slow progress* and *possible plateau* are judged over WEEKS (§X), the same for one or three sessions a week;
   - *stable*: otherwise; *insufficient data*: < 3 sessions.
   - Guards (v1.4 audit): one bad latest session (≥ 5 % under the usual level) is set aside once ≥ 4 sessions exist — it then never creates a plateau, a decline or a reduction (with exactly 3 sessions: the first two level within 2 % and only the last one ≥ 5 % lower is "stable — wait for a fourth"; a steady fall is still a decline — owner 2026-11-25); a *sustained decline* is also flagged when, over ≥ 6 sessions in 8 weeks, the last 3 are ≥ 8 % below the first 3; kg-based and reps-based indices (e.g. bodyweight dips vs dips with a belt) are never compared.
 - **Double progression:** increase load only after **all** working sets at the working load reach the top of the rep range in **two consecutive** sessions no more than 56 days apart (further apart → "confirm it next session"); reps at the top are objective evidence, no effort answer is required (Part 6, F.7); a set at that load whose technique broke means the top was not reached cleanly. Increment = smallest increment of that equipment. One good set or session is never enough — **except** when EVERY set at the working load (at least two) reached the top with ≥ target RIR + 2 in reserve (logged RIR, or "too easy") and reps did not fall from the first to the last set, where one session suffices. Lighter back-off sets are ignored; a ramp (every other set lighter and before the first top-weight set) is judged on its top set(s) alone, otherwise at least half of the sets must be at the working load; assistance never goes below 0.
@@ -466,6 +466,15 @@ Rules specific to these movements:
 - **Marked uncertain:** rear delts on pull-ups / assisted pull-ups 0.25, plausible to 0.5 (`mappingRanges.ts`): highest posterior-delt EMG in a review of 33 studies, but no growth trial. EMG alone never changes a coefficient.
 - Tests: `tests/exercise-audit.test.ts`, `tests/ux-limitations.test.ts`.
 
+## X. Split and push-pull training (owner 2026-12-31)
+
+- **Kind of day** (`splitDay.ts`, rule `split_day`, `Analysis.split`): training days are grouped by the muscles they train directly (≥ 0.75), learned from the last 8 weeks, never a template. Today's kind = the owner's choice (`Settings.dayChoice`, optional, valid that day only) → what was already trained today → the usual kind of this weekday or the next in the rotation, whichever predicted the last 8 days better (≥ 70 % right). Whole-body training, or no pattern → `split = null` and nothing changes.
+- The plan uses only muscles of that kind of day (and muscles no day trains); suggestions list them first; the Week screen puts the others under "Next time". The plan card shows the kind with "Another day" (`DayPicker`). Never forced.
+- **Session limit in a split** = target ÷ days a week the muscle is trained directly (once a week = all 9 sets), never above `perSessionSetCap`. Whole-body training keeps ~60 %.
+- **Regular exercise** (`readiness.isRegular`) = in ≥ 30 % of the workouts of 8 weeks OR in 3 of the last 4 weeks (one muscle a day never left the learning mode before).
+- **Trend over weeks** (`progression.WEEKLY_TREND`, rule `plateau`): progress also at ≥ 0.4 % a week over ≥ 4 weeks (≥ 1.5 × its uncertainty, and not flat in the last month); plateau = ≤ 0.2 % a week over ≥ 3 weeks without a new best in the last two weeks, or no growth at all in the last 4 weeks (≥ 8 sessions). Before, "last 6 sessions" meant 2 weeks for one owner and 6 for another.
+- All numbers are the app's choice. Simulated before / after: docs/FORMULA_DEPENDENCY_MAP.md §17. Tests: `tests/split-days.test.ts`, `e2e/split-days.spec.ts`.
+
 - **One analysis per screen** (`ui/hooks.sharedAnalysis`): every component used to compute its own `analyze()`, which froze the Week screen for 2.3 s after each save (six months of data; now 0.1 s). The shared result is read-only and dropped when the vault locks.
 
 ## Developer notes
@@ -498,6 +507,7 @@ src/
     perception.ts  effort from the numbers, automatic warm-ups, perception bias   preload.ts  session-order context
     liveFlow.ts    training-mode logic (prefill, log, effort tap, rest)       weights.ts  any weight, step chooser
     workoutCheck.ts  step-by-step numbers of one workout      weekPlan.ts  usual days, window of a planned session
+    splitDay.ts    kind of day in split training, session limit of a split
     pace.ts        sliding 7-day window, daily pace, what is due today      reach.ts  what the workout size covers
     sequence.ts    forward checks across sessions, moves, position on the new day
     (scripts/formula-graph.mjs, formula-map.mjs: dev-only dependency map — docs/FORMULA_DEPENDENCY_MAP.md)

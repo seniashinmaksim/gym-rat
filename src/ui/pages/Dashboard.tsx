@@ -22,6 +22,7 @@ import { BodyMap, type BodyMapMode } from '../components/BodyMap';
 import { IconAlert, IconChevronDown, IconImport, IconPlus } from '../components/icons';
 import { Badge, Button, Callout, Card, ConfidenceBadge, cx, Empty, fmt, LEVEL_TEXT, Page, Segmented, undoToast, VolumeBar, VolumeLegend, Why } from '../components/ui';
 import { useAnalysis, useNames } from '../hooks';
+import { onDay } from '../../domain/splitDay';
 import { activeMoves, forwardHabit, moveNeedsSetup } from '../../domain/sequence';
 import { KG, L } from '../../i18n';
 
@@ -223,7 +224,8 @@ function MuscleDetail({ m, fits }: { m: MuscleWeek; fits: TodayFits }) {
   return (
     <div className="space-y-3 text-sm">
       <p className="leading-relaxed text-ink-700 dark:text-ink-200">
-        {L(`${fmt(m.completed)} of ${fmt(m.target.preferred)} quality sets done${m.target.provisional ? ' (provisional target)' : ''}.`, `Сделано ${fmt(m.completed)} из ${fmt(m.target.preferred)} качественных подходов${m.target.provisional ? ' (предварительная цель)' : ''}.`)} {isOpen(m.todayOpen - room) ? L(`${displaySets(m.todayOpen).text} due now; today's workout has room for ${isOpen(room) ? displaySets(room).text : 'none'}.`, `Пора сделать ${displaySets(m.todayOpen).text}; в сегодняшнюю тренировку ${isOpen(room) ? `помещается ${displaySets(room).text}` : 'не помещается'}.`)
+        {L(`${fmt(m.completed)} of ${fmt(m.target.preferred)} quality sets done${m.target.provisional ? ' (provisional target)' : ''}.`, `Сделано ${fmt(m.completed)} из ${fmt(m.target.preferred)} качественных подходов${m.target.provisional ? ' (предварительная цель)' : ''}.`)} {isOpen(m.todayOpen - room) && !onDay(a.split, m.muscle) ? L(`${displaySets(m.todayOpen).text} due — on its own training day.`, `Накопилось ${displaySets(m.todayOpen).text} — в свой тренировочный день.`)
+          : isOpen(m.todayOpen - room) ? L(`${displaySets(m.todayOpen).text} due now; today's workout has room for ${isOpen(room) ? displaySets(room).text : 'none'}.`, `Пора сделать ${displaySets(m.todayOpen).text}; в сегодняшнюю тренировку ${isOpen(room) ? `помещается ${displaySets(room).text}` : 'не помещается'}.`)
           : m.todayShare > 0 ? L(`Today ≈ ${fmt(m.todayShare)}${m.doneToday > 0 ? ` (${fmt(m.doneToday)} done)` : ''}.`, `Сегодня ≈ ${fmt(m.todayShare)}${m.doneToday > 0 ? ` (сделано ${fmt(m.doneToday)})` : ''}.`) : m.todayNote ? L(`Today: ${m.todayNote}.`, `Сегодня: ${m.todayNote}.`) : ''}
       </p>
       <p className="text-xs text-ink-500" data-testid="window-note">

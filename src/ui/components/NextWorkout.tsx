@@ -5,6 +5,7 @@ import { addMoves, bestMoveDay, forwardChecks, movePartners } from '../../domain
 import type { MuscleId } from '../../domain/types';
 import { ForwardWarning } from './ForwardWarning';
 import { ScoredRow } from './Optimality';
+import { DayPicker } from './DayPicker';
 import { optimality, rankOptions } from '../../domain/optimality';
 import { choiceOutcomes } from '../../domain/exerciseChoice';
 import { generateWorkout, replacementOptions, sizeReach, workoutFromPlan, type GeneratedWorkout, type ItemEdit, type PlanItem } from '../../domain/planner';
@@ -175,11 +176,12 @@ export function NextWorkoutCard() {
             {reach.larger && <Button size="sm" variant="secondary" className="mb-1 mt-2 min-h-[44px]" onClick={() => void useSize(reach.larger!.sets)} data-testid="use-size">{L(`Use ${reach.larger.sets} sets`, `Поставить ${reach.larger.sets}`)}</Button>}
           </div>
         )}
+        <DayPicker />
         <SorenessAsk className="mt-2" />
         {gen.returning && <p className="text-xs text-amber-700 dark:text-amber-300">{gen.notes.find((n) => /^(Returning|Возвра)/.test(n))}</p>}
       </div>
       {items.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-ink-600 dark:text-ink-300 sm:px-5">{gen.notes.find((n) => /^(Nothing|Ничего|Сегодня нич|Today's workout|Сегодняшняя)/.test(n)) ?? L('Nothing planned — every muscle is done or recovering.', 'Ничего не запланировано — по всем мышцам цель выполнена или идёт восстановление.')}</p>
+        <p className="px-4 py-3 text-sm text-ink-600 dark:text-ink-300 sm:px-5">{gen.notes.find((n) => /^(Nothing|Для этого дня|Ничего|Сегодня нич|Today's workout|Сегодняшняя)/.test(n)) ?? L('Nothing planned — every muscle is done or recovering.', 'Ничего не запланировано — по всем мышцам цель выполнена или идёт восстановление.')}</p>
       ) : (
         <ol className="mt-2 divide-y divide-ink-100 dark:divide-ink-800/70" data-testid="next-workout-list">
           {items.map((it, i) => (

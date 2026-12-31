@@ -42,7 +42,7 @@
 <g><title>src/domain/progression#classifyTrend · rules: plateau, single_bad_session, sustained_decline · basis: heuristic</title>
 <rect x="980" y="66" width="230" height="52" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
 <text x="990" y="86" fill="#431407" font-weight="700">Trend class</text>
-<text x="990" y="101" fill="#431407">±1 %/session · 6 in 8 weeks</text>
+<text x="990" y="101" fill="#431407">±1 %/session · % a week over 8 weeks</text>
 </g>
 <g><title>src/domain/progression#suggestNextLoad · rules: double_progression, benchmark_exclusion, rest_attribution · basis: heuristic</title>
 <rect x="980" y="140" width="230" height="52" rx="9" fill="#fdf2f8" stroke="#ea580c" stroke-width="2.5"/>

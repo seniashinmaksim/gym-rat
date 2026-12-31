@@ -23,8 +23,9 @@ import { MUSCLE_BY_ID, TRACKED_MUSCLES, muscleName } from './muscles';
 import { prescribe, PRESCRIPTION_ENGINE, type Prescription } from './prescription';
 import { progressionKey } from './progression';
 import { countedSetCount, isCounted } from './quality';
-import { MAJOR_MUSCLES, readinessReport, type OperatingMode, type ReadinessLevel, type ReadinessReport } from './readiness';
+import { MAJOR_MUSCLES, isRegular, readinessReport, type OperatingMode, type ReadinessLevel, type ReadinessReport } from './readiness';
 import { resolveCoefficients, MACHINE_KINDS } from './registry';
+import { onDay } from './splitDay';
 import { sessionMuscleEffective, computeVolume } from './volume';
 import type { analyze } from './analysis';
 import type { ExerciseDef, GeneratedPlanSnapshot, MuscleId, PlanDecision, Variation, Workout, WorkoutExercise, WorkoutSet, ExerciseTarget } from './types';
@@ -36,6 +37,8 @@ export const PLANNER_ENGINE = 'plan-1';
 const MAX_SETS = { isolation: 4, compound: 5 } as const;
 /** A muscle needs this many open effective sets to get an exercise of its own today. */
 export const MIN_OPEN = 1.5;
+/** Points for an exercise the owner usually does on today's kind of day (split training). */
+export const DAY_EXERCISE = 6;
 /** Fewest working sets for a planned exercise (one set alone is rarely worth the setup). */
 export const MIN_ITEM_SETS = 2;
 /** A muscle "falls behind" another when it got at least this much less of its own target in the last 2 full weeks. */
@@ -128,7 +131,7 @@ export function buildLibrary(data: AppData, analysis: Analysis, readiness: Readi
   for (const [key, g] of byKey) {
     const share = recent8.length ? g.recent.size / recent8.length : 0;
     const sessions = g.ids.size;
-    const status: LibraryStatus = share >= 0.3 && g.recent.size >= 2 ? 'frequent' : g.recent.size >= 1 && sessions >= 3 ? 'occasional' : sessions <= 2 ? 'tried' : 'old';
+    const status: LibraryStatus = isRegular([...g.dates].filter((d) => diffDays(today, d) <= 56), recent8.length, today) ? 'frequent' : g.recent.size >= 1 && sessions >= 3 ? 'occasional' : sessions <= 2 ? 'tried' : 'old';
     out.push({
       key, exerciseId: g.ex.exerciseId, equipmentId: g.ex.equipmentId, variation: g.ex.variation, sessions, sessions8w: g.recent.size, share,
       lastUsed: g.dates[g.dates.length - 1] ?? null, gyms: [...g.gyms], status,
@@ -315,6 +318,8 @@ export const setsDoneToday = (data: AppData, today: string): number =>
  */
 export function fitsToday(data: AppData, analysis: Analysis, now: Date, active: Workout | null = null, plan?: GeneratedWorkout): Partial<Record<MuscleId, number>> | null {
   const sum: Partial<Record<MuscleId, number>> = {};
+  // Room left: everything open fits — on a split day only what belongs to that day (the rest waits for its own).
+  const roomLeft = () => (analysis.split?.today ? Object.fromEntries(analysis.muscles.map((m) => [m.muscle, onDay(analysis.split, m.muscle) ? m.todayOpen : 0])) : null);
   const size = workoutSize(data.settings, sessionPatterns(data, analysis, active).usualSets);
   if (active?.exercises.some((e) => e.target)) {
     let left = 0;
@@ -325,10 +330,10 @@ export function fitsToday(data: AppData, analysis: Analysis, now: Date, active: 
       left += k;
       for (const [m, c] of Object.entries(resolveCoefficients(def, e.variation).contributions) as [MuscleId, number][]) if (c > 0) sum[m] = (sum[m] ?? 0) + k * c;
     }
-    if (setsDoneToday(data, analysis.today) + left < size - 1) return null;
+    if (setsDoneToday(data, analysis.today) + left < size - 1) return roomLeft();
   } else {
     const g = plan ?? generateWorkout({ data, analysis, now });
-    if (!g.full) return null;
+    if (!g.full) return roomLeft();
     Object.assign(sum, g.planned);
   }
   return Object.fromEntries(analysis.muscles.map((m) => [m.muscle, Math.min(m.todayOpen, sum[m.muscle] ?? 0)]));
@@ -483,6 +488,7 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
     return done.length === 2 && done.every((b) => b.volume.muscles[m].effective < analysis.targets[m].min);
   };
 
+  const day = analysis.split?.today ?? null;
   const totalSets = () => items.reduce((n, it) => n + it.setCount, 0);
   const rejectedFor = new Map<MuscleId, Set<MuscleId>>();
 
@@ -495,7 +501,7 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
   const rank = (m: MuscleId) => [behind(m, (weekOf.get(m) ?? 0) + (given[m] ?? 0)), lastWeek ? behind(m, lastWeek.volume.muscles[m].effective) : 0, (remaining[m] ?? 0) * priorityMult(m) * sizeMult(m)];
   for (let guard = 0; guard < 30 && items.length < maxItems && totalSets() <= sizeLeft - MIN_ITEM_SETS; guard++) {
     const need = (TRACKED_MUSCLES.filter((m) => directlyTrained.has(m) && (remaining[m] ?? 0) >= MIN_OPEN) as MuscleId[])
-      .map((x) => ({ x, r: rank(x) })).sort((a, b) => b.r[0] - a.r[0] || b.r[1] - a.r[1] || b.r[2] - a.r[2]).map((x) => x.x);
+      .filter((x) => onDay(analysis.split, x)).map((x) => ({ x, r: rank(x) })).sort((a, b) => b.r[0] - a.r[0] || b.r[1] - a.r[1] || b.r[2] - a.r[2]).map((x) => x.x);
     const m = need[0];
     if (!m) break;
     const scored = library
@@ -504,6 +510,8 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
         if (!def || usedEx.has(def.id) || exclude.has(def.id) || prefs.painHold.has(def.id)) return null;
         const co = resolveCoefficients(def, e.variation).contributions;
         if ((co[m] ?? 0) < 0.75) return null;
+        // Split training: nothing that directly trains a muscle of another day.
+        if ((Object.entries(co) as [MuscleId, number][]).some(([n, c]) => c >= 0.75 && !onDay(analysis.split, n))) return null;
         const av = availableKey(e, def);
         if (!av.ok) return null;
         // Never plan something that loads a recovering muscle significantly.
@@ -517,6 +525,8 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
         if (e.preferred) score += 3;
         if (e.status === 'frequent') score += 2;
         if (e.status === 'old') score -= 3;
+        // Split training: what the owner usually does on this kind of day.
+        if (day) score += day.exercises.includes(def.id) ? DAY_EXERCISE : 0;
         if (preferHere.has(def.id)) score += 4;
         if (avoidHere.has(def.id)) score -= 10;
         if (locationId && !e.gyms.includes(locationId) && e.gyms.length) score -= 2;
@@ -662,6 +672,7 @@ export function generateWorkout(input: GenerateInput): GeneratedWorkout {
   if (mode === 'learning') notes.push(L('Learning mode: suggestions only, labelled provisional — log well-documented workouts to unlock full plans.', 'Режим знакомства: только предложения с пометкой «предварительно» — записывайте тренировки подробно, чтобы открыть полные планы.'));
   if (out.some((x) => x.calibration === 'needs_data')) notes.push(L('Items marked "calibrate" have no history on that machine yet.', 'У упражнений с пометкой «калибровка» ещё нет истории на этом тренажёре.'));
   if (!out.length && doneSets > 0 && full) notes.push(L(`Today's workout has its full size (${doneSets} sets done, size ${size}). The rest is for next time.`, `Сегодняшняя тренировка набрала свой объём (сделано подходов: ${doneSets}, объём — ${size}). Остальное — в следующий раз.`));
+  else if (!out.length && day) notes.push(L('Nothing is due for this day: its muscles already have the sets of their target. You can still do your usual sets, or choose another day.', 'Для этого дня сейчас ничего не нужно: его мышцы уже набрали подходы своей цели. Можно сделать обычные подходы или выбрать другой день.'));
   else if (!out.length && data.workouts.length) notes.push(L('Nothing is open today: every muscle is on its pace or still recovering. Rest or a light session is a good choice.', 'Сегодня ничего не открыто: каждая мышца идёт по темпу или ещё восстанавливается. Отдых или лёгкая тренировка — хороший выбор.'));
   return {
     engine: PLANNER_ENGINE, createdAt: now.toISOString(), mode, stage, locationId, items: out, skippedMuscles, budget, planned, returning, notes, readiness, full,
